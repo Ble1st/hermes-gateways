@@ -1,0 +1,11 @@
+# Ziel: /etc/systemd/system/privatius-koeder.path
+# 2026-11-25 (fix-b8): Köder-Alarm der Dienste llmproxy, web-gateway, signal-rpc-filter, sbx-gateway
+[Unit]
+Description=privatius Köder-Alarm (Köder-Zugangsdaten im Datenverkehr gesehen)
+
+[Path]
+DirectoryNotEmpty=/run/privatius-koeder
+Unit=privatius-koeder.service
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,7 @@
+# Ziel: /etc/systemd/system/privatius-reboot-go.service
+[Unit]
+Description=privatius Reboot ausfuehren (zweite Pruefung, max. 3/24 h)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I -B /usr/local/sbin/privatius-reboot-go

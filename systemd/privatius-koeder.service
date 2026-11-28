@@ -1,0 +1,10 @@
+# Ziel: /etc/systemd/system/privatius-koeder.service
+# 2026-11-25 (fix-b8): Köder-Alarm -> NOTAUS + Quarantäne (Hermes stoppen, Neustart sperren). Läuft als
+# root ohne Sandbox der Unit, weil er hermes-gateway stoppen und /etc/privatius schreiben muss.
+[Unit]
+Description=privatius Köder-Alarm ausführen (Quarantäne)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/privatius-notaus --koeder
+TimeoutStartSec=90

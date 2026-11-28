@@ -1,0 +1,123 @@
+#!/usr/bin/python3 -I
+"""privatius-telefon-pin — Ziel: /usr/local/sbin/privatius-telefon-pin (root 0750)   2026-11-25 (fix-b8)
+
+Setzt die PIN der Telefonbrücke (voice-bridge) neu, ohne dass sie irgendwo im Klartext landet:
+verdeckte Eingabe zweimal, nur Ziffern, mindestens 6 (oder pin_min_len aus voice-bridge.json, falls
+größer), keine trivialen Folgen (111111, 123456, …). Gespeichert wird nur der Hash im Format der Brücke:
+    pbkdf2_sha256$<iterationen>$<salt hex>$<hash hex>
+in /etc/privatius/voice-bridge-pin (root:voicebr 0640, atomar ersetzt). Danach Neustart der Brücke,
+damit die neue PIN sofort gilt. Die Fehlversuchsliste bleibt unverändert (Sperren bleiben bestehen).
+
+    sudo privatius-telefon-pin            PIN neu setzen
+    sudo privatius-telefon-pin --pruefen  nur anzeigen, ob eine PIN gesetzt ist (Format, Iterationen)
+"""
+import getpass
+import grp
+import hashlib
+import json
+import os
+import secrets
+import subprocess
+import sys
+
+PIN_FILE = "/etc/privatius/voice-bridge-pin"
+CFG = "/etc/privatius/voice-bridge.json"
+ITER = 600_000
+MIN = 6
+
+
+def min_len() -> int:
+    try:
+        with open(CFG, encoding="utf-8") as f:
+            v = json.load(f).get("pin_min_len", MIN)
+        return max(MIN, int(v)) if isinstance(v, int) else MIN
+    except (OSError, ValueError):
+        return MIN
+
+
+def trivial(pin: str) -> bool:
+    if len(set(pin)) == 1:
+        return True
+    steps = {int(b) - int(a) for a, b in zip(pin, pin[1:])}
+    return steps in ({1}, {-1})
+
+
+def pruefe_pin(pin: str, n: int) -> str | None:
+    if not pin.isdigit():
+        return "nur Ziffern (Tasten 0–9)"
+    if len(pin) < n:
+        return f"mindestens {n} Ziffern"
+    if len(pin) > 20:
+        return "höchstens 20 Ziffern"
+    if trivial(pin):
+        return "zu einfach (gleiche Ziffern oder Folge)"
+    return None
+
+
+def hash_pin(pin: str, it: int = ITER) -> str:
+    salt = secrets.token_bytes(16)
+    h = hashlib.pbkdf2_hmac("sha256", pin.encode(), salt, it)
+    return f"pbkdf2_sha256${it}${salt.hex()}${h.hex()}"
+
+
+def schreibe(line: str, path: str = PIN_FILE) -> None:
+    gid = grp.getgrnam("voicebr").gr_gid
+    tmp = path + ".neu"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640)
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write(line + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.chown(tmp, 0, gid)
+        os.chmod(tmp, 0o640)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+    # SELinux (enforcing): Label nach der Richtlinie setzen, falls die neue Datei ein anderes erbt.
+    # Fehlt restorecon (kein SELinux), ist das kein Fehler — die PIN ist schon gesetzt.
+    try:
+        subprocess.run(["restorecon", "-F", path], check=False, capture_output=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def main(argv) -> int:
+    if os.geteuid() != 0:
+        print("nur als root", file=sys.stderr)
+        return 2
+    if "--pruefen" in argv:
+        try:
+            with open(PIN_FILE, encoding="utf-8") as f:
+                parts = f.readline().strip().split("$")
+            ok = len(parts) == 4 and parts[0] == "pbkdf2_sha256"
+            print(f"PIN gesetzt: {'ja' if ok else 'Format unbekannt'}" + (f", {parts[1]} Iterationen" if ok else ""))
+            return 0 if ok else 1
+        except FileNotFoundError:
+            print("keine PIN gesetzt")
+            return 1
+    n = min_len()
+    if not sys.stdin.isatty():
+        print("Eingabe nur am Terminal (verdeckt) — nicht per Pipe", file=sys.stderr)
+        return 2
+    pin = getpass.getpass(f"Neue Telefon-PIN (nur Ziffern, mind. {n}): ")
+    why = pruefe_pin(pin, n)
+    if why:
+        print(f"abgelehnt: {why}", file=sys.stderr)
+        return 1
+    if getpass.getpass("Wiederholen: ") != pin:
+        print("abgelehnt: Eingaben verschieden", file=sys.stderr)
+        return 1
+    schreibe(hash_pin(pin))
+    print(f"PIN gesetzt ({ITER} Iterationen). Brücke wird neu gestartet …")
+    r = subprocess.run(["systemctl", "restart", "voice-bridge"], check=False)
+    print("voice-bridge neu gestartet" if r.returncode == 0 else "WARNUNG: voice-bridge startet nicht — journalctl -u voice-bridge")
+    return 0 if r.returncode == 0 else 3
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

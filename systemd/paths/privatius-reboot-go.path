@@ -1,0 +1,10 @@
+# Ziel: /etc/systemd/system/privatius-reboot-go.path
+[Unit]
+Description=privatius Reboot-Anforderungen (von privatius-reboot, TOTP-geprüft)
+
+[Path]
+DirectoryNotEmpty=/run/privatius-reboot-go
+Unit=privatius-reboot-go.service
+
+[Install]
+WantedBy=multi-user.target

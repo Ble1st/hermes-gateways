@@ -1,0 +1,63 @@
+# Ziel: /etc/systemd/system/privatius-reboot.service — Stand 2026-11-25
+# Reboot von privatius per Signal OHNE Hermes: liest eingehende Nachrichten des Besitzers ueber den
+# Nur-Lese-Feed des signal-rpc-filter, wartet auf "/reboot" vom Besitzer, schickt Einmal-Code, Neustart
+# erst nach "/reboot <Code>"; Antworten über den Broker (notify).
+# Kein Netz, keine Rechte; schreibt nur /run/privatius-reboot-go/go, das root (privatius-reboot-go.path) erneut prüft.
+# 2026-11-25 (Übernahme aus Vergleich): nicht mehr in signal-rpc (das war Vollzugriff auf den
+# Signal-Account: senden, Geraete koppeln, abmelden). Stattdessen /run/signal-rpc-filter-feed/feed.sock
+# (root:rebootd 0660): dort kommen nur Nachrichten des Besitzers an, und der Feed nimmt nichts an.
+[Unit]
+Description=privatius-reboot (Reboot per Signal mit Bestaetigungs-Code, ohne Hermes)
+Wants=signal-rpc-filter-feed.socket
+After=signal-rpc-filter.service signal-rpc-filter-feed.socket signal-broker.socket
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=rebootd
+Group=rebootd
+# 2026-11-25 (Übernahme aus Vergleich): signal-rpc entfernt; Lesen ueber den Feed des Filters.
+SupplementaryGroups=notify
+ExecStart=/usr/bin/python3 -I -B /opt/privatius/reboot/privatius_reboot.py
+Environment=REBOOT_SIGNAL_SOCK=/run/signal-rpc-filter-feed/feed.sock
+StateDirectory=privatius-reboot
+StateDirectoryMode=0700
+RuntimeDirectory=privatius-reboot-go
+RuntimeDirectoryMode=0700
+Restart=always
+RestartSec=10
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+IPAddressDeny=any
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+KeyringMode=private
+RestrictAddressFamilies=AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+MemoryMax=64M
+TasksMax=16
+
+[Install]
+WantedBy=multi-user.target

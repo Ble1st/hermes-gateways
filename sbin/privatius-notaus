@@ -1,0 +1,132 @@
+#!/bin/bash
+# privatius-notaus — Ziel: /usr/local/sbin/privatius-notaus (root 0755)
+#   privatius-notaus stop|start|status     manuell (root)
+#   privatius-notaus ruhe [grund]          Ruhemodus an (Hermes nur lesende Werkzeuge)       2026-11-25
+#   privatius-notaus wach [signal-code]    Ruhemodus aus                                       2026-11-25
+#   privatius-notaus quarantaene [grund]   NOTAUS + Hermes stoppen und am Start hindern        2026-11-25
+#   privatius-notaus freigeben             Quarantäne aufheben, Hermes starten (nur per SSH)   2026-11-25
+#   privatius-notaus --handle              von privatius-notaus.service (Path-Unit) aufgerufen
+#   privatius-notaus --koeder              von privatius-koeder.service (Path-Unit) aufgerufen  2026-11-25
+# Hermes legt nur Anforderungsdateien in /run/privatius-notaus/ ab.
+#
+# 2026-11-24 (Sicherheitsreview, Befunde M1 und Notaus-Handler):
+#   - Aus /run/privatius-notaus (vom Agenten beschreibbar) wird nur noch "stop" angenommen.
+#     Vorher hob eine Datei "start" von uid 1000 den NOTAUS auf — auch einen, den der Besitzer per
+#     SSH gesetzt hatte. Aufheben geht jetzt nur noch als root: per SSH (`privatius-notaus start`)
+#     oder per Signal über privatius-reboot (/an + Einmal-Code -> privatius-reboot-go).
+#   - Der Handler sah Dateien mit Punkt am Anfang nicht (Glob *), las mit `head` (blockiert auf
+#     einer FIFO, die zwischen Prüfung und Lesen untergeschoben wird) und hatte kein Zeitlimit.
+#     Jetzt: find (alle Einträge), Lesen mit O_NOFOLLOW|O_NONBLOCK über dd, Zeitlimit; die Unit hat
+#     zusätzlich TimeoutStartSec.
+# 2026-11-25 (fix-b8):
+#   - Ruhemodus: /etc/privatius/hermes-ruhemodus (root 0644). Aus /run/privatius-notaus wird zusätzlich
+#     "ruhe" angenommen (schränkt nur ein). Aufheben nur als root: SSH (`privatius-notaus wach`) oder
+#     Signal (/zurück + Einmal-Code -> privatius-reboot-go -> `privatius-notaus wach signal-code`).
+#   - Köder-Alarm: llmproxy, web-gateway, signal-rpc-filter und sbx-gateway legen bei Köder-Zugangsdaten
+#     eine Datei in /run/privatius-koeder ab (root:koeder 0730, nur diese Dienste dürfen schreiben).
+#     --koeder löst daraufhin die QUARANTÄNE aus: NOTAUS, Hermes-Gateway und User-Manager von hermes
+#     stoppen, alle Prozesse der uid 1000 beenden, Neustart verhindern (Datei hermes-quarantaene, die
+#     hermes-gateway per ConditionPathExists prüft). Aufheben bewusst nur per SSH (`freigeben`), nach
+#     Prüfung — siehe docs/14-notfallplan.md.
+set -euo pipefail
+DIR=/run/privatius-notaus
+KDIR=/run/privatius-koeder
+KS=/etc/privatius/llmproxy.disabled
+RUHE=/etc/privatius/hermes-ruhemodus
+QUAR=/etc/privatius/hermes-quarantaene
+
+note() { /usr/local/bin/notify -l "$1" "$2" || true; }
+do_stop()  { touch "$KS"; chmod 0644 "$KS"; logger -t privatius-notaus "NOTAUS aktiv ($1)"; note alarm "NOTAUS aktiv ($1): llmproxy gesperrt."; }
+do_start() { rm -f "$KS"; logger -t privatius-notaus "NOTAUS aufgehoben ($1)"; note warn "NOTAUS aufgehoben ($1): llmproxy wieder frei."; }
+do_ruhe() {
+    if [ -e "$RUHE" ]; then logger -t privatius-notaus "Ruhemodus schon aktiv ($1)"; return 0; fi
+    umask 022; printf '%s %s\n' "$(date -Is)" "$1" > "$RUHE"; chmod 0644 "$RUHE"
+    logger -t privatius-notaus "Ruhemodus aktiv ($1)"
+    note warn "Ruhemodus an ($1): Hermes darf nur noch Auskünfte geben. Aufheben: /zurück (Einmal-Code) oder per SSH sudo privatius-notaus wach."
+}
+do_wach() {
+    [ -e "$RUHE" ] || { echo "Ruhemodus war nicht aktiv"; return 0; }
+    rm -f "$RUHE"; logger -t privatius-notaus "Ruhemodus aufgehoben ($1)"
+    note warn "Ruhemodus aufgehoben ($1): Hermes wieder mit allen freigegebenen Werkzeugen."
+}
+do_quarantaene() {
+    do_stop "$1"
+    umask 022; printf '%s %s\n' "$(date -Is)" "$1" > "$QUAR"; chmod 0644 "$QUAR"
+    logger -t privatius-notaus "QUARANTÄNE ($1)"
+    systemctl stop hermes-gateway.service user@1000.service 2>/dev/null || true
+    pkill -KILL -U 1000 2>/dev/null || true
+    note alarm "QUARANTÄNE ($1): Hermes gestoppt, Neustart gesperrt, NOTAUS aktiv. Hermes vermutlich kompromittiert. Nicht per Signal aufhebbar — per SSH prüfen (docs/14-notfallplan.md), dann sudo privatius-notaus freigeben."
+}
+do_freigeben() {
+    [ -e "$QUAR" ] || { echo "keine Quarantäne aktiv"; return 0; }
+    rm -f "$QUAR"; logger -t privatius-notaus "Quarantäne aufgehoben (manuell)"
+    systemctl start hermes-gateway.service || echo "WARNUNG: hermes-gateway startet nicht — journalctl -u hermes-gateway" >&2
+    note warn "Quarantäne aufgehoben (manuell per SSH), Hermes gestartet. NOTAUS ist weiter aktiv: aufheben mit /an oder sudo privatius-notaus start."
+}
+# Liest höchstens <n> Byte einer Anforderungsdatei sicher (kein Symlink, FIFO blockiert nicht) und
+# behält nur die erlaubten Zeichen.
+lies() { timeout 2 dd if="$1" bs="$2" count=1 iflag=nofollow,nonblock status=none 2>/dev/null | tr -dc "$3" || true; }
+
+case "${1:-}" in
+  stop)   do_stop "manuell" ;;
+  start)
+    # Grund nur aus einer festen Liste (Aufruf durch privatius-reboot-go nach Code-Bestätigung)
+    case "${2:-}" in
+      signal-code) do_start "per Signal mit Code" ;;
+      *)           do_start "manuell" ;;
+    esac ;;
+  ruhe)   do_ruhe "manuell" ;;
+  wach)
+    case "${2:-}" in
+      signal-code) do_wach "per Signal mit Code" ;;
+      *)           do_wach "manuell" ;;
+    esac ;;
+  quarantaene) do_quarantaene "manuell" ;;
+  freigeben)   do_freigeben ;;
+  status)
+    [ -e "$KS" ] && echo "NOTAUS AKTIV" || echo "kein Notaus"
+    [ -e "$RUHE" ] && echo "RUHEMODUS AKTIV seit $(cut -c1-25 "$RUHE" 2>/dev/null)" || echo "kein Ruhemodus"
+    [ -e "$QUAR" ] && echo "QUARANTÄNE: $(head -c 200 "$QUAR" 2>/dev/null)" || true ;;
+  --handle)
+    while IFS= read -r -d '' f; do
+      typ=$(stat -c %F -- "$f" 2>/dev/null || echo weg)
+      owner=$(stat -c %U -- "$f" 2>/dev/null || echo '?')
+      a=""
+      if [ "$typ" = "regular file" ] || [ "$typ" = "regular empty file" ]; then
+        # nofollow: kein Symlink; nonblock: eine untergeschobene FIFO blockiert nicht; timeout: sicher ist sicher
+        a=$(lies "$f" 16 a-z)
+      fi
+      rm -rf -- "$f"
+      case "$a" in
+        stop)
+          do_stop "per Signal, $owner" ;;
+        ruhe)
+          do_ruhe "per Signal, $owner" ;;
+        start|wach|zurueck)
+          logger -t privatius-notaus "Aufheben über Anforderungsdatei abgelehnt ($owner, $a)"
+          note warn "Aufheben ($a) von $owner abgelehnt: NOTAUS nur per /an, Ruhemodus nur per /zurück (Code von privatius-reboot) oder per SSH." ;;
+        *)
+          logger -t privatius-notaus "ungültige Anforderung verworfen ($owner, $typ)" ;;
+      esac
+    done < <(find "$DIR" -mindepth 1 -maxdepth 1 -print0 2>/dev/null) ;;
+  --koeder)
+    # Jeder Eintrag ist ein Alarm: schreiben dürfen nur die Dienste der Gruppe koeder (nicht hermes).
+    n=0; wer=""
+    while IFS= read -r -d '' f; do
+      owner=$(stat -c %U -- "$f" 2>/dev/null || echo '?')
+      typ=$(stat -c %F -- "$f" 2>/dev/null || echo weg)
+      w=""
+      if [ "$typ" = "regular file" ] || [ "$typ" = "regular empty file" ]; then
+        w=$(lies "$f" 64 'a-z -'); w=${w#koeder }; w=${w:0:16}
+      fi
+      rm -rf -- "$f"
+      n=$((n + 1)); wer="$wer $owner${w:+/$w}"
+    done < <(find "$KDIR" -mindepth 1 -maxdepth 1 -print0 2>/dev/null)
+    [ "$n" -gt 0 ] || exit 0
+    if [ -e "$QUAR" ]; then
+      logger -t privatius-notaus "Köder-Alarm (weitere Meldung:$wer) — Quarantäne besteht schon"
+    else
+      do_quarantaene "Köder-Alarm:$wer"
+    fi ;;
+  *) echo "Nutzung: privatius-notaus stop|start|status|ruhe|wach|quarantaene|freigeben" >&2; exit 2 ;;
+esac

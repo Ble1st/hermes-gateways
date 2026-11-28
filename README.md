@@ -13,5 +13,13 @@ kein Befehlsfilter). Übernommen aus `Ble1st/privatius-hermes` (Stand 2026-11-24
 
 Dazu die systemd-Units, Sockets und Drop-ins (`systemd/`).
 
+Weitere Steuer- und Schaltkanäle:
+
+- `sbin/privatius-notaus` — NOTAUS/Ruhe/Quarantäne; bearbeitet auch die Köder-Path-Unit
+- `sbin/privatius-reboot-go` + `opt/privatius/reboot/privatius_reboot.py` — Reboot per Signal mit TOTP, ohne Hermes
+- `sbin/privatius-telefon-pin` — Telefon-PIN (SIP-Bremse) für die Voice-Bridge
+- Köder: `systemd/privatius-koeder.service`/`.path`, sysusers/tmpfiles
+- Notaus-Verzeichnis: `systemd/mounts/run-privatius\x2dnotaus.mount`
+
 Keine Secrets: Zugangsdaten liegen nur auf dem Server (systemd-creds bzw.
 `/etc/privatius/`). Hintergrund und Hardening: `privatius-hermes/docs/03-dienste.md`.

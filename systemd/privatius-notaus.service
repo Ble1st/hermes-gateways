@@ -1,0 +1,10 @@
+# Ziel: /etc/systemd/system/privatius-notaus.service
+[Unit]
+Description=privatius Notaus ausfuehren
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/privatius-notaus --handle
+# 2026-11-24 (Sicherheitsreview): Zeitlimit, damit eine untergeschobene FIFO o.ae. den Handler
+# nicht dauerhaft blockiert (die Path-Unit wuerde sonst keine weiteren Anforderungen ausloesen).
+TimeoutStartSec=30

@@ -1,0 +1,143 @@
+#!/usr/bin/python3 -I -B
+"""privatius-reboot-go — Ziel: /usr/local/sbin/privatius-reboot-go (root 0755)  Stand 2026-11-19
+
+Von privatius-reboot-go.service (Path-Unit auf /run/privatius-reboot-go) als root aufgerufen.
+Der Code wurde schon im Dienst privatius-reboot (User rebootd) geprüft. Hier zweite, unabhängige Prüfung:
+  - nur die Dateien "go" (Reboot) und "an" (NOTAUS aufheben), regulär, kein Symlink, Eigentümer rebootd,
+    < 1 KB, JSON mit ts (max. 120 s alt)
+  - Reboot: höchstens 3 in 24 h (eigener Zähler, root-only), kein Backup/Restore-Test/Update aktiv
+Alles andere im Verzeichnis wird gelöscht.
+
+2026-11-24 (Sicherheitsreview): "an" ist neu. Das Aufheben des NOTAUS geht nur noch diesen Weg (oder per
+SSH als root); /run/privatius-notaus nimmt vom Agenten nur noch "stop" an.
+2026-11-25 (fix-b8): "zurueck" (Ruhemodus aufheben) auf demselben Weg -> privatius-notaus wach signal-code.
+"""
+import json
+import os
+import pwd
+import stat
+import subprocess
+import sys
+import time
+
+GO_DIR = "/run/privatius-reboot-go"
+HIST = "/var/lib/privatius-reboot-go/history.json"
+MAX_PER_DAY = 3
+BLOCKERS = ["privatius-backup.service", "privatius-restoretest.service", "dnf-automatic.service",
+            "privatius-pbx-update.service", "aide-check.service", "privatius-update-check.service"]
+
+
+def say(msg, level="warn"):
+    print(msg, flush=True)
+    subprocess.run(["/usr/bin/logger", "-t", "privatius-reboot-go", msg], check=False)
+    subprocess.run(["/usr/local/bin/notify", "-l", level, "privatius-reboot-go: " + msg], check=False, timeout=20)
+
+
+REQUESTS = ("go", "an", "zurueck")
+
+
+def take_requests():
+    """Liest und löscht 'go'/'an'; gibt {name: ts oder None} zurück. Räumt alles andere weg."""
+    uid = pwd.getpwnam("rebootd").pw_uid
+    out = {}
+    for name in os.listdir(GO_DIR):
+        p = os.path.join(GO_DIR, name)
+        ts = None
+        try:
+            st = os.lstat(p)
+            if name in REQUESTS and stat.S_ISREG(st.st_mode) and st.st_uid == uid and st.st_size < 1024:
+                fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW)
+                with os.fdopen(fd, encoding="utf-8") as f:
+                    for _ in range(3):  # evtl. noch nicht fertig geschrieben: kurz warten, neu lesen
+                        f.seek(0)
+                        try:
+                            v = json.loads(f.read(1024)).get("ts")
+                            ts = float(v) if isinstance(v, (int, float)) else None
+                            break
+                        except (ValueError, AttributeError):
+                            time.sleep(0.5)
+                out[name] = ts
+            else:
+                print(f"verworfen: {name!r}", flush=True)
+        except (OSError, ValueError, AttributeError):
+            if name in REQUESTS:
+                out[name] = None
+        finally:
+            try:
+                if stat.S_ISDIR(os.lstat(p).st_mode):
+                    os.rmdir(p)
+                else:
+                    os.unlink(p)
+            except OSError:
+                pass
+    return out
+
+
+def do_an(ts, now) -> int:
+    """NOTAUS aufheben — nur nach Code-Bestätigung in privatius-reboot."""
+    if ts is None or not (now - 120 <= ts <= now + 5):
+        say("ungültige/zu alte NOTAUS-Aufhebung verworfen.", "alarm")
+        return 1
+    r = subprocess.run(["/usr/local/sbin/privatius-notaus", "start", "signal-code"], check=False, timeout=60)
+    return r.returncode
+
+
+def do_zurueck(ts, now) -> int:
+    """Ruhemodus aufheben — nur nach Code-Bestätigung in privatius-reboot (2026-11-25, fix-b8)."""
+    if ts is None or not (now - 120 <= ts <= now + 5):
+        say("ungültige/zu alte Ruhemodus-Aufhebung verworfen.", "alarm")
+        return 1
+    r = subprocess.run(["/usr/local/sbin/privatius-notaus", "wach", "signal-code"], check=False, timeout=60)
+    return r.returncode
+
+
+def main() -> int:
+    if os.geteuid() != 0:
+        print("nur root", file=sys.stderr)
+        return 2
+    reqs = take_requests()
+    now = time.time()
+    if not reqs:
+        say("ungültige Anforderung verworfen.", "alarm")
+        return 1
+    rc = 0
+    if "an" in reqs:
+        rc |= do_an(reqs["an"], now)
+    if "zurueck" in reqs:
+        rc |= do_zurueck(reqs["zurueck"], now)
+    if "go" not in reqs:
+        return rc
+    ts = reqs["go"]
+    if ts is None:
+        say("ungültige Reboot-Anforderung verworfen.", "alarm")
+        return 1
+    if not (now - 120 <= ts <= now + 5):
+        say(f"Reboot-Anforderung zu alt/ungültig ({int(now - ts)} s) — verworfen.", "alarm")
+        return 1
+    try:
+        with open(HIST, encoding="utf-8") as f:
+            hist = [float(t) for t in json.load(f) if now - float(t) < 86400]
+    except (OSError, ValueError, TypeError):
+        hist = []
+    if len(hist) >= MAX_PER_DAY:
+        say(f"Reboot verweigert: schon {len(hist)} Reboots per Signal in 24 h (Grenze {MAX_PER_DAY}).", "alarm")
+        return 1
+    r = subprocess.run(["/usr/bin/systemctl", "is-active", "--", *BLOCKERS], capture_output=True, text=True)
+    busy = [u for u, s in zip(BLOCKERS, r.stdout.split()) if s in ("active", "activating", "reloading", "deactivating")]
+    if busy:
+        say("Reboot NICHT ausgeführt — es läuft: " + ", ".join(busy))
+        return 1
+    os.makedirs(os.path.dirname(HIST), mode=0o700, exist_ok=True)
+    tmp = HIST + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(hist + [now], f)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, HIST)
+    subprocess.run(["/usr/bin/logger", "-t", "privatius-reboot-go", "Reboot per Signal (TOTP) — systemctl reboot"], check=False)
+    os.sync()
+    return subprocess.run(["/usr/bin/systemctl", "reboot"]).returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main())

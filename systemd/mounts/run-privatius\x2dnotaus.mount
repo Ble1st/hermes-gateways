@@ -1,0 +1,21 @@
+# Ziel: /etc/systemd/system/run-privatius\x2dnotaus.mount   (Name = systemd-escape -p --suffix=mount /run/privatius-notaus)
+# 2026-11-25: Notaus-Anforderungen auf eigenem, winzigem tmpfs.
+# Vorher lag /run/privatius-notaus direkt auf /run — einem tmpfs (774 MB), das systemd und alle Dienste
+# teilen. Hermes darf dort schreiben; eine geöffnete und schon gelöschte Datei (der Handler löscht nur den
+# Namen) hätte /run füllen können, mit Folgen für systemd selbst. Jetzt: 64 KB, 64 Einträge.
+# Der Guard legt nur Dateien wie "stop.<ms>" mit 5 Byte an; der Handler löscht sie sofort.
+[Unit]
+Description=privatius Notaus-Anforderungen (eigenes tmpfs, 64 KB)
+Before=privatius-notaus.path hermes-gateway.service
+
+[Mount]
+What=tmpfs
+Where=/run/privatius-notaus
+Type=tmpfs
+# gid=1000 = Gruppe hermes (tmpfs nimmt nur Zahlen): hermes legt an, root (Handler) liest und löscht.
+# context=: SELinux (enforcing) — dasselbe Label wie vorher das Verzeichnis unter /run (var_run_t), sonst
+# trüge das neue tmpfs tmpfs_t. fix-b6 probiert die Optionen vor dem Einschalten an einem Testmount aus.
+Options=size=64k,nr_inodes=64,mode=0770,uid=0,gid=1000,nosuid,nodev,noexec,context=system_u:object_r:var_run_t:s0
+
+[Install]
+WantedBy=multi-user.target

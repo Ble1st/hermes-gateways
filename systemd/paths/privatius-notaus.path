@@ -1,0 +1,10 @@
+# Ziel: /etc/systemd/system/privatius-notaus.path
+[Unit]
+Description=privatius Notaus-Anforderungen von Hermes
+
+[Path]
+DirectoryNotEmpty=/run/privatius-notaus
+Unit=privatius-notaus.service
+
+[Install]
+WantedBy=multi-user.target
