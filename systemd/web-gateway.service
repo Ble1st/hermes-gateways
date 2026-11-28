@@ -1,0 +1,56 @@
+# Ziel: /etc/systemd/system/web-gateway.service
+[Unit]
+Description=web-gateway (Hermes Web-Zugriff mit SSRF-Schutz)
+Requires=web-gateway.socket
+After=web-gateway.socket network-online.target
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=webgw
+Group=webgw
+SupplementaryGroups=notify
+Environment=WEB_GATEWAY_CONFIG=/etc/privatius/web-gateway.json
+ExecStart=/usr/bin/python3 -I -B /opt/privatius/web-gateway/web_gateway.py
+StateDirectory=web-gateway
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=5
+UMask=0077
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+PrivateIPC=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+KeyringMode=private
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount @debug @cpu-emulation @obsolete
+SystemCallErrorNumber=EPERM
+# Zweite Linie zur Anwendungsprüfung: keine privaten Netze/NetBird/Loopback
+IPAddressDeny=localhost link-local multicast 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 fc00::/7 169.254.0.0/16 0.0.0.0/8
+MemoryMax=192M
+TasksMax=32
+
+[Install]
+WantedBy=multi-user.target

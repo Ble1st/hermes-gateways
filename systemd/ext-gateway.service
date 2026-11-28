@@ -1,0 +1,60 @@
+# Ziel: /etc/systemd/system/ext-gateway.service — Stand 2026-11-19 (Phase 1: TrueNAS nur lesend)
+# Hermes -> externe Systeme. Kein Schlüssel bei Hermes; API-Key nur als Credential im RAM dieses Dienstes.
+# Netz: nur TrueNAS (IPAddressAllow + nft egress_extgw: wt0, 100.77.244.23:443).
+[Unit]
+Description=ext-gateway (Hermes -> TrueNAS, nur lesend, Audit + Alarme)
+Requires=ext-gateway.socket
+After=ext-gateway.socket network-online.target signal-broker.socket
+Wants=network-online.target
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=extgw
+Group=extgw
+SupplementaryGroups=notify
+Environment=EXT_GATEWAY_CONFIG=/etc/privatius/ext-gateway.json
+ExecStart=/usr/bin/python3 -I -B /opt/privatius/ext-gateway/ext_gateway.py
+LoadCredentialEncrypted=truenas-ro:/etc/privatius/creds/ext-truenas-ro.cred
+StateDirectory=ext-gateway
+StateDirectoryMode=0700
+RuntimeDirectory=ext-gateway-status
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+Restart=on-failure
+RestartSec=10
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+KeyringMode=private
+IPAddressDeny=any
+IPAddressAllow=100.77.244.23/32
+RestrictAddressFamilies=AF_UNIX AF_INET
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+MemoryMax=256M
+TasksMax=32
+
+[Install]
+WantedBy=multi-user.target

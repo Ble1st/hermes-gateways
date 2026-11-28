@@ -1,0 +1,52 @@
+# Ziel: /etc/systemd/system/voice-bridge.service — privatius-voice-bridge (2026-11-19)
+# Telefon <-> Hermes. AudioSocket auf 127.0.0.1:9092 (Asterisk-Container kommt später).
+# Netz nur localhost; Piper/Voxtral über Unix-Sockets (Gruppe stt-use); Gesprächsnotiz über notify.
+[Unit]
+Description=voice-bridge (Telefon <-> Hermes, AudioSocket 127.0.0.1:9092)
+After=network.target hermes-gateway.service piper-tts.socket voxtral-stt.socket
+Wants=piper-tts.socket voxtral-stt.socket
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=voicebr
+Group=voicebr
+SupplementaryGroups=stt-use notify
+ExecStart=/usr/bin/python3 -I -B /opt/privatius/voice-bridge/voice_bridge.py
+LoadCredentialEncrypted=hermes-api-key:/etc/privatius/creds/hermes-api-key.cred
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=90
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+CapabilityBoundingSet=
+AmbientCapabilities=
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+UMask=0077
+MemoryMax=300M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target
