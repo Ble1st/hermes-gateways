@@ -1,0 +1,60 @@
+# CI für hermes-gateways — ohne Server/Systemd, nur stdlib (wie die Dienste selbst).
+# Läuft bei jedem Push und jedem Pull-Request. Keine Netzabgänge außer Setup-Python.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Python-Syntax (alle Dienste)
+        run: |
+          set -e
+          find opt -name '*.py' -print0 | xargs -0 -n1 python3 -m py_compile
+          python3 -m py_compile tools/ci-smoke.py
+
+      - name: Bash-Syntax (Installer, sbin-Skripte)
+        run: |
+          set -e
+          find opt sbin -type f -print0 | while IFS= read -r -d '' f; do
+            head -c2 "$f" | grep -q '#!' || continue          # nur Skripte mit Shebang
+            read -r interp _ < "$f" || true
+            case "$interp" in
+              *bash|*/sh|*sh) echo "  bash -n $f"; bash -n "$f" ;;
+              *python*) : ;;                                   # oben per py_compile
+            esac
+          done
+
+      - name: Smoke-Tests (web-gateway check_config, Policy strict, SearXNG-Artefakte)
+        run: python3 -I tools/ci-smoke.py
+
+      - name: "systemd-Units: grobe Konsistenz"
+        run: |
+          set -e
+          fail=0
+          for u in systemd/*.service systemd/*.socket systemd/*/*.service systemd/*/*.path systemd/*/*.mount; do
+            [ -f "$u" ] || continue
+            grep -q '^\[' "$u" || { echo "FEHLER: $u hat keine Sektion"; fail=1; }
+            grep -q '^Description=' "$u" || { echo "FEHLER: $u hat keine Description"; fail=1; }
+          done
+          # ExecStart-Pfade unter /opt/privatius muessen im Repo liegen (Rest liegt auf dem Server)
+          grep -h '^ExecStart=' systemd/*.service systemd/*/*.service 2>/dev/null \
+            | sed 's/^ExecStart=+*//' | cut -d' ' -f1 | sort -u | while read -r bin; do
+            case "$bin" in
+              /opt/privatius/searxng/src/*|/opt/privatius/searxng/venv/*) ;;  # erzeugt install.sh auf dem Server
+              /opt/privatius/*) [ -f ".""$bin" ] || { echo "FEHLER: $bin fehlt im Repo"; exit 1; } ;;
+            esac
+          done
+          exit $fail
