@@ -1,0 +1,86 @@
+# Ziel: /opt/privatius/searxng/settings.yml.template (root:root 0644). Daraus erzeugt fix-b7/searxng/install.sh
+# /etc/privatius/searxng/settings.yml (root:searxng 0640): @@SECRET_KEY@@ -> Zufallswert (bleibt bei erneutem
+# Lauf erhalten), @@CONTACT_URL@@ -> --contact oder false. Ohne Kontakt werden die Zeilen mit "#WIKI#" entfernt.
+#
+# 2026-11-25 (Übernahme aus Vergleich): lokale Metasuche als Backend des web-gateway (docs/13-vergleich.md,
+# Abschnitt 2). Erreichbar nur über /run/searxng/searxng.sock (Gruppe webgw). Hermes fragt NIE direkt an —
+# sonst fielen DLP-Prüfung und Audit des Gateways weg.
+#
+# Suchmaschinen (Stand SearXNG a7163d09, 2026-11-23; alle ohne API-Key):
+#   duckduckgo  aktiv (dieselbe Quelle wie bisher das Gateway)
+#   qwant       aktiv (EU-Anbieter; upstream standardmäßig aus, blockt gelegentlich -> wird dann pausiert)
+#   wikipedia, wikidata   aktiv, NUR mit general.contact_url (Wikimedia-Richtlinie: Kontakt im User-Agent)
+#   brave       NICHT aktiv: upstream seit 2026-11-20 abgeschaltet ("URL cloaking" — Treffer-URLs sind
+#               Weiterleitungen), Commit e8c749a3. Wieder aufnehmen, wenn upstream das behoben hat.
+#   mojeek      NICHT aktiv: upstream "inactive" (Proof-of-Work-CAPTCHA, viel CPU — bei 2 vCPU/CPUQuota 50 % nein)
+# Weitere aufnehmen: Name unter keep_only ergänzen (bei upstream "disabled"/"inactive" unten überschreiben),
+# dann systemctl restart searxng. Fällt eine Maschine aus, steht sie in unresponsive_engines; nur wenn
+# ALLE ausfallen, meldet das Gateway einen Fehler.
+
+use_default_settings:
+  engines:
+    keep_only:
+      - duckduckgo
+      - qwant
+      - wikipedia  #WIKI#
+      - wikidata  #WIKI#
+
+general:
+  debug: false
+  instance_name: "privatius-suche"
+  privacypolicy_url: false
+  donation_url: false
+  contact_url: @@CONTACT_URL@@
+  enable_metrics: false
+  open_metrics: ''
+
+search:
+  safe_search: 0
+  autocomplete: ""
+  favicon_resolver: ""
+  default_lang: "de-DE"
+  # Pausen nach Sperren kürzer als upstream (dort für öffentliche Instanzen: CAPTCHA 1 h, Cloudflare-CAPTCHA
+  # 15 Tage, reCAPTCHA 7 Tage). Hier fragt nur ein Nutzer wenige Male am Tag — sonst wäre die Suche tagelang tot.
+  suspended_times:
+    SearxEngineCaptcha: 900
+    SearxEngineTooManyRequests: 300
+    cf_SearxEngineCaptcha: 3600
+    cf_SearxEngineAccessDenied: 3600
+    recaptcha_SearxEngineCaptcha: 3600
+  # json ist Pflicht für das Gateway (GET /search?format=json)
+  formats:
+    - html
+    - json
+
+server:
+  # bind_address/port werden nicht benutzt: granian bindet nur den Unix-Socket (GRANIAN_UDS, searxng.service)
+  secret_key: "@@SECRET_KEY@@"
+  limiter: false
+  public_instance: false
+  image_proxy: false
+  method: "GET"
+  base_url: false
+
+valkey:
+  url: false
+
+ui:
+  query_in_title: false
+  url_formatting: full
+
+outgoing:
+  request_timeout: 4.0
+  max_request_timeout: 8.0
+  pool_connections: 20
+  enable_http2: true
+  max_redirects: 5
+
+# Nur ein Plugin: Tracking-Parameter aus Treffer-URLs entfernen (kürzere URLs -> weniger Konflikte mit den
+# Längen-/Entropie-Grenzen des Gateways beim späteren web_fetch). Alle anderen Plugins sind aus.
+plugins:
+  searx.plugins.tracker_url_remover.SXNGPlugin:
+    active: true
+
+engines:
+  - name: qwant
+    disabled: false
