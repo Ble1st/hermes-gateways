@@ -23,3 +23,16 @@ Weitere Steuer- und Schaltkanäle:
 
 Keine Secrets: Zugangsdaten liegen nur auf dem Server (systemd-creds bzw.
 `/etc/privatius/`). Hintergrund und Hardening: `privatius-hermes/docs/03-dienste.md`.
+
+## Stand 2026-11-30: im Container-Betrieb noch nicht aktiv
+
+Seit dem 30.11. läuft Hermes auf privatius-aicore als rootless Podman-Stack (siehe
+`privatius-hermes/container-stack/`). Die Gateways hier (web-gateway, ext-gateway, voice-bridge)
+und die Host-Kanäle (privatius-notaus, privatius-reboot, Köder, Telefon-PIN) sind dort **noch
+nicht** installiert. Der Code ist der Stand der früheren Host-Installation.
+
+Ersatz im Container-Stack:
+- NOTAUS/Ruhe: `/notaus`, `/ruhe` (privatius-guard), Aufheben mit `/weiter`. Den Code schickt der
+  root-Dienst `privatius-seal` per Signal (ersetzt `/an` bzw. `/zurück` mit Einmal-Code).
+- Egress: Alle Container laufen unter uid `hermes`, eine Positivliste (`privatius-egress`) lässt nur
+  Signal, Mistral und IONOS-Mail zu. Ein web-gateway bräuchte dort einen eigenen Eintrag.
