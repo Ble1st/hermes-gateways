@@ -1,0 +1,15 @@
+[package]
+name = "hermes-common"
+version = "1.0.0"
+edition.workspace = true
+description = "Gemeinsame Bausteine der privatius-Gateways: Koeder-Erkennung, Audit, Unix-Hilfen"
+
+[lib]
+name = "hermes_common"
+path = "src/lib.rs"
+
+[dependencies]
+serde_json = { workspace = true }
+base64 = { workspace = true }
+hex = { workspace = true }
+libc = { workspace = true }

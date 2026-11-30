@@ -1,0 +1,32 @@
+[package]
+name = "voice-bridge"
+version = "1.5.0"
+edition.workspace = true
+description = "voice-bridge: Telefon <-> Hermes (AudioSocket) — Rust-Portierung von voice_bridge.py"
+
+[[bin]]
+name = "voice-bridge"
+path = "src/main.rs"
+
+[dependencies]
+tokio = { workspace = true }
+serde_json = { workspace = true }
+sha1 = { workspace = true }
+sha2 = { workspace = true }
+hmac = { workspace = true }
+hex = { workspace = true }
+base64 = { workspace = true }
+rand = { workspace = true }
+libc = { workspace = true }
+hound = { workspace = true }
+pbkdf2 = { workspace = true }
+regex = { workspace = true }
+
+[features]
+default = []
+onnx = ["dep:ort"]
+
+[dependencies.ort]
+version = "2.0.0-rc.15"
+optional = true
+features = ["ndarray"]
