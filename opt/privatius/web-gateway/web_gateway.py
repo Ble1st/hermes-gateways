@@ -98,7 +98,7 @@ from html.parser import HTMLParser
 CONFIG_PATH = os.environ.get("WEB_GATEWAY_CONFIG", "/etc/privatius/web-gateway.json")
 # 2026-11-25 (Übernahme aus Vergleich): Versionsnummer eingeführt (vorher keine; 1.0 = Stand fix-b6)
 # 2026-11-25 (fix-b8): 1.2.0 — Köder-Erkennung
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 
 DEFAULTS = {
     "listen_socket": None,
@@ -1564,7 +1564,7 @@ async def main_async(cfg: dict):
             pass
         sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         sock.bind(path)
-        os.chmod(path, 0o660)
+        os.chmod(path, int(cfg.get("socket_mode", 0o660)))  # 2026-12-02: Container, Zugriff regelt der Ordner
         sock.listen(16)
     sock.setblocking(False)
     server = await asyncio.start_unix_server(gw.handle, sock=sock, limit=65536)

@@ -5,7 +5,7 @@ Hermes Fähigkeiten nur über eng begrenzte Schnittstellen geben (Operations-All
 kein Befehlsfilter). Übernommen aus `Ble1st/privatius-hermes` (Stand 2026-11-24):
 
 - `opt/privatius/web-gateway/web_gateway.py` — einziger Weg ins Web (uid webgw),
-  SSRF-Schutz, Köder-Erkennung (v1.2)
+  SSRF-Schutz, Köder-Erkennung (v1.2.1: Option `socket_mode`)
 - `opt/privatius/ext-gateway/ext_gateway.py` — TrueNAS lesen (uid extgw, Phase 1),
   sieben rein lesende Operationen, Key nur im RAM
 - `opt/privatius/voice-bridge/voice_bridge.py` + `selftest.py` — Telefon ↔ Hermes
@@ -23,6 +23,13 @@ Weitere Steuer- und Schaltkanäle:
 
 Keine Secrets: Zugangsdaten liegen nur auf dem Server (systemd-creds bzw.
 `/etc/privatius/`). Hintergrund und Hardening: `privatius-hermes/docs/03-dienste.md`.
+
+## Stand 2026-12-02: web-gateway läuft im Container
+
+`web_gateway.py` 1.2.1 läuft auf privatius-aicore als eigener rootless Container unter dem Benutzer
+`webgw`, getrennt von Hermes und mit eigener Firewall (nur öffentliches Web, Port 80/443). Quadlet,
+Config und nft-Regeln: `privatius-hermes/container-stack/`. Für die übrigen Teile gilt weiter der
+folgende Abschnitt.
 
 ## Stand 2026-11-30: im Container-Betrieb noch nicht aktiv
 
