@@ -5,7 +5,7 @@ Hermes Fähigkeiten nur über eng begrenzte Schnittstellen geben (Operations-All
 kein Befehlsfilter). Übernommen aus `Ble1st/privatius-hermes` (Stand 2026-11-24):
 
 - `opt/privatius/web-gateway/web_gateway.py` — einziger Weg ins Web (uid webgw),
-  SSRF-Schutz, Köder-Erkennung (v1.2.1: Option `socket_mode`)
+  SSRF-Schutz, Köder-Erkennung (v1.2.2: Optionen `socket_mode`, `notify_spool`)
 - `opt/privatius/ext-gateway/ext_gateway.py` — TrueNAS lesen (uid extgw, Phase 1),
   sieben rein lesende Operationen, Key nur im RAM
 - `opt/privatius/voice-bridge/voice_bridge.py` + `selftest.py` — Telefon ↔ Hermes

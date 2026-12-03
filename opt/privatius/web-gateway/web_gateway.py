@@ -98,12 +98,14 @@ from html.parser import HTMLParser
 CONFIG_PATH = os.environ.get("WEB_GATEWAY_CONFIG", "/etc/privatius/web-gateway.json")
 # 2026-11-25 (Übernahme aus Vergleich): Versionsnummer eingeführt (vorher keine; 1.0 = Stand fix-b6)
 # 2026-11-25 (fix-b8): 1.2.0 — Köder-Erkennung
-VERSION = "1.2.1"
+# 2026-12-03: 1.2.2 — Option notify_spool (Meldungen als Datei, root leitet weiter; Container ohne Broker-Socket)
+VERSION = "1.2.2"
 
 DEFAULTS = {
     "listen_socket": None,
     "audit_path": "/var/lib/web-gateway/audit.jsonl",
     "notify_socket": "/run/signal-broker/notify.sock",
+    "notify_spool": None,
     "user_agent": "Mozilla/5.0 (X11; Linux x86_64) privatius-hermes/1.0",
     "max_bytes": 3_000_000,
     "max_text_chars": 40_000,
@@ -1262,7 +1264,18 @@ class Gateway:
 
     def melden(self, text: str, level: str) -> bool:
         """Eine Meldung an den signal-broker (notify.sock), ohne Präfix und ohne Dedup.
-        2026-11-25 (fix-b8): aus alarm() ausgelagert; die Köder-Meldungen (alarm/info) nutzen sie direkt."""
+        2026-11-25 (fix-b8): aus alarm() ausgelagert; die Köder-Meldungen (alarm/info) nutzen sie direkt.
+        2026-12-03: mit notify_spool eine Datei je Meldung (privatius-spool.path leitet sie weiter)."""
+        spool = self.cfg.get("notify_spool")
+        if spool:
+            try:
+                name = os.path.join(spool, f"m.{int(time.time() * 1000)}.{os.urandom(3).hex()}")
+                fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
+                with os.fdopen(fd, "w") as f:
+                    f.write(json.dumps({"text": str(text)[:1000], "level": level}, ensure_ascii=False))
+                return True
+            except OSError:
+                return False
         try:
             with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
                 s.settimeout(5)
