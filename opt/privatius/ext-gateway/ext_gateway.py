@@ -5,6 +5,8 @@ ext-gateway — Hermes liest Zustand externer Systeme (Phase 1: TrueNAS, nur les
 Ziel: /opt/privatius/ext-gateway/ext_gateway.py (root:root 0644), läuft als User extgw.
 Socket (systemd-Activation): /run/ext-gateway/req.sock, root:ext-use 0660 (nur hermes, uid 1000).
 Plan: ops/ext-gateway/PLAN.md. Stand 2026-11-19, Version siehe VERSION.
+1.4.0 (2026-12-04): Container-Betrieb (Benutzer extgw, rootless Podman): Meldungen optional als Dateien
+  (notify_spool, root leitet über privatius-spool.path weiter), Rechte des Sockets einstellbar (socket_mode).
 
 Hermes bekommt nie Schlüssel oder freie Befehle. Er fragt benannte Operationen an:
     {"op": "truenas", "what": "overview|system|pools|alerts|disks|tasks|apps"}
@@ -72,7 +74,7 @@ import time
 import unicodedata
 from collections import deque
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 CONFIG_PATH = os.environ.get("EXT_GATEWAY_CONFIG", "/etc/privatius/ext-gateway.json")
 
 DEFAULTS = {
@@ -81,6 +83,8 @@ DEFAULTS = {
     "state_path": "/var/lib/ext-gateway/state.json",
     "status_path": "/run/ext-gateway-status/status.json",
     "notify_socket": "/run/signal-broker/notify.sock",
+    "notify_spool": None,                        # 1.4.0: Verzeichnis -> eine Datei je Meldung statt Socket
+    "socket_mode": 0o660,                        # 1.4.0: im Container regelt der Ordner den Zugriff
     "allowed_peer_uids": [1000],
     "poll_s": 900,
     "poll_first_s": 20,
@@ -962,7 +966,19 @@ def log_json(path: str, event: str, **kw):
         pass
 
 
+NOTIFY_SPOOL = None   # 1.4.0: von load_config gesetzt
+
+
 def notify(path: str, text: str, level: str = "warn"):
+    if NOTIFY_SPOOL:
+        try:
+            name = os.path.join(NOTIFY_SPOOL, f"m.{int(time.time() * 1000)}.{os.urandom(3).hex()}")
+            fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(json.dumps({"text": ("ext-gateway: " + text)[:1000], "level": level}, ensure_ascii=False))
+            return True
+        except OSError:
+            return False
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
             s.settimeout(5)
@@ -1262,6 +1278,8 @@ def load_config(path: str) -> dict:
     if not isinstance(cfg.get("truenas"), dict):
         raise ValueError("truenas muss ein JSON-Objekt sein")
     auth_settings(cfg["truenas"])
+    global NOTIFY_SPOOL
+    NOTIFY_SPOOL = cfg.get("notify_spool") or None
     return cfg
 
 
@@ -1277,7 +1295,7 @@ async def main_async(cfg: dict):
             pass
         sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         sock.bind(path)
-        os.chmod(path, 0o660)
+        os.chmod(path, int(cfg.get("socket_mode", 0o660)))
         sock.listen(16)
     sock.setblocking(False)
     server = await asyncio.start_unix_server(gw.handle, sock=sock, limit=cfg["limits"]["request_max"])
