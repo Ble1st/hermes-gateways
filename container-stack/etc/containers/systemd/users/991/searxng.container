@@ -1,0 +1,27 @@
+[Unit]
+Description=privatius SearXNG (Suchbackend fuer das web-gateway, nur Unix-Socket; Benutzer webgw, gleiche Egress-Regeln)
+
+[Container]
+ContainerName=searxng
+Image=docker.io/searxng/searxng:latest
+Pull=never
+User=977:977
+ReadOnly=true
+DropCapability=all
+NoNewPrivileges=true
+SecurityLabelLevel=s0
+PidsLimit=128
+PodmanArgs=--memory=384m
+Environment=GRANIAN_UDS=/run/searxng/searxng.sock GRANIAN_UDS_PERMISSIONS=438 GRANIAN_WORKERS=1 GRANIAN_BLOCKING_THREADS=4
+Environment=SEARXNG_SETTINGS_PATH=/etc/searxng/settings.yml
+Volume=/etc/privatius/searxng:/etc/searxng:ro
+Volume=/var/lib/webgw-searxng:/run/searxng
+Tmpfs=/var/cache/searxng:rw,size=64m,mode=1777
+
+[Service]
+Restart=always
+RestartSec=10
+TimeoutStartSec=120
+
+[Install]
+WantedBy=default.target

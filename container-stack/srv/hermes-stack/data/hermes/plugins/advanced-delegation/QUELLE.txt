@@ -1,0 +1,1 @@
+Upstream: NousResearch/hermes-official-plugins@a2cd37a61a887b9f82125be046bb7e096e349610 (advanced-delegation 1.2.1). Nicht im Repo gespiegelt; auf dem Server ohne tests/ und evals/.

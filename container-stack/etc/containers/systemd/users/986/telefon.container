@@ -1,0 +1,31 @@
+[Unit]
+Description=privatius telefon (Alarm-Anrufe: Piper-Ansage, Taste 1/2 per AudioSocket; Rust, Benutzer telefon)
+After=asterisk.service
+Wants=asterisk.service
+
+[Container]
+ContainerName=telefon
+Image=localhost/privatius-telefon:1
+Pull=never
+# Host-Netz nur fuer AudioSocket auf 127.0.0.1:9093 (Asterisk verbindet hierher)
+Network=host
+User=0:0
+ReadOnly=true
+DropCapability=all
+NoNewPrivileges=true
+SecurityLabelLevel=s0
+PidsLimit=64
+PodmanArgs=--memory=96m
+Environment=TZ=Europe/Berlin TELEFON_CONFIG=/app/telefon.json
+Volume=/etc/privatius/telefon/telefon.json:/app/telefon.json:ro
+Volume=/var/lib/telefon-spool:/var/spool/asterisk
+Volume=/var/lib/telefon-state:/var/lib/telefon
+Volume=/var/lib/telefon-run:/run/telefon
+Volume=/srv/hermes-stack/run/tts:/run/tts:ro
+
+[Service]
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

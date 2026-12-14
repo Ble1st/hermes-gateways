@@ -1,0 +1,31 @@
+[Unit]
+Description=privatius asterisk (SIP-Trunk sipload, nur ausgehende Alarm-Anrufe per Call-File; Benutzer telefon)
+
+[Container]
+ContainerName=asterisk
+Image=localhost/privatius-asterisk:1
+Pull=never
+# Host-Netz: SIP/RTP ohne NAT-Umweg; Egress begrenzt privatius-telefon-egress (uid telefon),
+# von aussen kommt nichts herein (firewalld public: nur ssh).
+Network=host
+User=0:0
+ReadOnly=true
+DropCapability=all
+NoNewPrivileges=true
+SecurityLabelLevel=s0
+PidsLimit=128
+PodmanArgs=--memory=256m
+Environment=TZ=Europe/Berlin
+Volume=/etc/privatius/telefon/asterisk:/etc/asterisk:ro
+Volume=/var/lib/telefon-spool:/var/spool/asterisk
+Tmpfs=/var/lib/asterisk:rw,size=16m,mode=0700
+Tmpfs=/var/run/asterisk:rw,size=4m,mode=0700
+Tmpfs=/var/log/asterisk:rw,size=16m,mode=0700
+Tmpfs=/tmp:rw,size=16m,mode=1777
+
+[Service]
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,15 @@
+name: privatius-calendar
+label: "privatius Kalender"
+version: 2.2.0
+description: "Kalender, Aufgaben (CalDAV) und Kontakte (CardDAV, nur lesen) über Radicale."
+provides_tools:
+  - calendar_list
+  - calendar_create
+  - calendar_update
+  - calendar_delete
+  - tasks_list
+  - todo_create
+  - todo_complete
+  - todo_delete
+  - contacts_search
+  - muell_termine

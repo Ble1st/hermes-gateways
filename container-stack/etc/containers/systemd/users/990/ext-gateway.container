@@ -1,0 +1,30 @@
+[Unit]
+Description=privatius ext-gateway (externe Systeme fuer Hermes: TrueNAS lesend, SSH auf freigegebene Server; eigener Benutzer)
+
+[Container]
+ContainerName=ext-gateway
+Image=localhost/privatius-extgw:1
+Pull=never
+User=1000:1000
+ReadOnly=true
+DropCapability=all
+NoNewPrivileges=true
+SecurityLabelLevel=s0
+PidsLimit=64
+PodmanArgs=--memory=128m
+Environment=TZ=Europe/Berlin
+Environment=EXT_GATEWAY_CONFIG=/app/ext-gateway.json CREDENTIALS_DIRECTORY=/run/cred PYTHONDONTWRITEBYTECODE=1
+Volume=/opt/privatius/ext-gateway:/app:ro
+Volume=/var/lib/extgw-state:/var/lib/ext-gateway
+Volume=/var/lib/extgw-cred:/run/cred:ro
+Volume=/srv/hermes-stack/run/ext:/run/ext
+Volume=/var/lib/extgw-meldung/meldung:/run/ext-meldung
+Volume=/var/lib/privatius-backup-pub:/var/lib/privatius-backup:ro
+Exec=python3 -I /app/ext_gateway.py
+
+[Service]
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

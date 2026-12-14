@@ -1,0 +1,33 @@
+# privatius radicale Rechte (2026-12-04)
+# besitzer: eigener Bereich voll (DAVx5). hermes (Agent): Kalender, Aufgaben, Einkaufsliste lesen/schreiben,
+# Kontakte nur lesen, sonst nichts. Grossbuchstaben = Sammlung selbst, klein = Eintraege.
+
+[root]
+user: .+
+collection:
+permissions: R
+
+[besitzer-principal]
+user: besitzer
+collection: besitzer
+permissions: RW
+
+[besitzer-sammlungen]
+user: besitzer
+collection: besitzer/[^/]+
+permissions: rw
+
+[hermes-principal]
+user: hermes
+collection: besitzer
+permissions: R
+
+[hermes-kalender]
+user: hermes
+collection: besitzer/(kalender|aufgaben|einkauf)
+permissions: rw
+
+[hermes-kontakte]
+user: hermes
+collection: besitzer/kontakte
+permissions: r

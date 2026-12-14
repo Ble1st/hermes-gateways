@@ -1,0 +1,43 @@
+# privatius: SearXNG nur als Suchbackend des web-gateway (Unix-Socket, kein Port, kein UI-Betrieb)
+use_default_settings:
+  engines:
+    keep_only:
+      - duckduckgo
+      - yahoo
+      - duckduckgo news
+      - bing news
+      - google news
+      - yahoo news
+      - wikinews
+general:
+  instance_name: "privatius"
+  enable_metrics: false
+search:
+  safe_search: 0
+  autocomplete: ""
+  default_lang: "de-DE"
+  formats:
+    - html
+    - json
+server:
+  secret_key: "<wird beim Einrichten zufaellig erzeugt>"
+  limiter: false
+  public_instance: false
+  image_proxy: false
+  method: "GET"
+valkey:
+  url: false
+outgoing:
+  request_timeout: 4.0
+  max_request_timeout: 10.0
+  useragent_suffix: ""
+  pool_connections: 50
+  pool_maxsize: 10
+  enable_http2: true
+engines:
+  # 2026-12-05 getestet vom Server aus: google/qwant/yep "access denied", brave "too many requests",
+  # bing/startpage/mojeek liefern fachfremde Treffer, mwmbl Zeitüberschreitung -> nicht verwendet
+  - name: yahoo
+    disabled: false
+  - name: yahoo news
+    disabled: false

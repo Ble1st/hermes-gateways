@@ -1,0 +1,9 @@
+name: privatius-mail
+label: "privatius Mail"
+version: 1.0.0
+description: "mail_lesen / mail_senden über das email-gateway (Senden nur nach Freigabe per /jaemail)."
+provides_tools:
+  - mail_lesen
+  - mail_senden
+capabilities:
+  - tools.override

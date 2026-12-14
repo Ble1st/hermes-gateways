@@ -1,0 +1,11 @@
+policy_module(privatius_sandboxgw, 1.0.0)
+# Shell-Sandbox-Gateway (dispatch): laeuft als Benutzer sandbox, startet rootless Podman-Sandboxen.
+# Eigener Typ, damit Container (container_t) NUR diesen Socket erreichen, nicht beliebige Host-Prozesse.
+type privatius_sandboxgw_t;
+type privatius_sandboxgw_exec_t;
+init_daemon_domain(privatius_sandboxgw_t, privatius_sandboxgw_exec_t)
+unconfined_domain(privatius_sandboxgw_t)
+require {
+    type container_t;
+}
+allow container_t privatius_sandboxgw_t:unix_stream_socket connectto;

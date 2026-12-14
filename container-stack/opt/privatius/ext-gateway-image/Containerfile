@@ -1,0 +1,5 @@
+# privatius ext-gateway: python:3.12-slim + OpenSSH-Client (Phase 2, SSH auf externe Server)
+FROM docker.io/library/python:3.12-slim
+RUN apt-get update && apt-get install -y --no-install-recommends openssh-client \
+ && rm -rf /var/lib/apt/lists/* \
+ && ssh -V

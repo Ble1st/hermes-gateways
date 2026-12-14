@@ -1,0 +1,6 @@
+name: privatius-bild
+label: "privatius Bilder"
+version: 2.0.0
+description: "Bilder nach Beschreibung erzeugen (llmproxy -> Mistral image_generation). Prüfungen, Grenzen und Kosten im llmproxy."
+provides_tools:
+  - bild_erzeugen

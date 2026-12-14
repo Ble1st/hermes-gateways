@@ -1,0 +1,13 @@
+name: privatius-web
+label: "privatius Web"
+version: 2.3.0
+description: "web_search, web_fetch, weather über den eigenen Container web-gateway."
+provides_tools:
+  - web_search
+  - web_recherche
+  - web_fetch
+  - weather
+  - warnungen
+  - wetter_ort_setzen
+capabilities:
+  - tools.override

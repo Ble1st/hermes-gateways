@@ -1,0 +1,29 @@
+[Unit]
+Description=privatius groupalarm-gateway (GroupAlarm-Alarme -> Signal/Telefon, Zu-/Absage per Code; Rust, eigener Benutzer)
+
+[Container]
+ContainerName=groupalarm-gateway
+Image=localhost/privatius-galarm:1
+Pull=never
+User=1000:1000
+ReadOnly=true
+DropCapability=all
+NoNewPrivileges=true
+SecurityLabelLevel=s0
+PidsLimit=64
+PodmanArgs=--memory=64m
+Environment=TZ=Europe/Berlin GALARM_CONFIG=/app/galarm.json
+Volume=/opt/privatius/galarm:/app:ro
+Volume=/var/lib/galarm-state:/var/lib/galarm
+Volume=/var/lib/galarm-cred:/run/cred:ro
+Volume=/var/lib/galarm-ctl:/run/ctl:ro
+Volume=/srv/hermes-stack/run/alarm:/run/alarm
+Volume=/var/lib/galarm-meldung/meldung:/run/alarm-meldung
+Volume=/var/lib/telefon-run:/run/telefon:ro
+
+[Service]
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

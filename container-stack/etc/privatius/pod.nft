@@ -1,0 +1,14 @@
+# 2026-12-02: Regeln IM Netz des Pods hermes-gateway (uids = Container-uids)
+add table inet privatius_pod
+delete table inet privatius_pod
+table inet privatius_pod {
+	chain output {
+		type filter hook output priority filter; policy accept;
+		# signal-cli direkt (8086) nur fuer signal-rpc-filter (uid 1000)
+		tcp dport 8086 meta skuid != 1000 counter reject with tcp reset
+		# hermes-agent (uid 10000): nur Loopback, kein Internet, kein DNS
+		meta skuid 10000 oifname != "lo" counter reject
+		# radicale (uid 2000): keine neuen Verbindungen nach aussen (Antworten an Clients bleiben erlaubt)
+		meta skuid 2000 oifname != "lo" ct state new counter reject
+	}
+}

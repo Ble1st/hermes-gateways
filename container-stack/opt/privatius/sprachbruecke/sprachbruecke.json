@@ -1,0 +1,16 @@
+{
+  "listen": "127.0.0.1:9092",
+  "hermes": "127.0.0.1:8642",
+  "hermes_key_file": "/run/cred/hermes-api-key",
+  "stt": "127.0.0.1:8090",
+  "stt_token_file": "/run/cred/llm-token",
+  "stt_model": "voxtral-small-transcribe-3-0",
+  "tts_socket": "/run/tts/tts.sock",
+  "pin_file": "/run/pin/pin",
+  "state_dir": "/var/lib/sprachbruecke",
+  "notify_spool": "/run/meldung",
+  "max_anrufe_tag": 20,
+  "max_minuten_tag": 120,
+  "max_anruf_s": 1800,
+  "verlauf": 8
+}

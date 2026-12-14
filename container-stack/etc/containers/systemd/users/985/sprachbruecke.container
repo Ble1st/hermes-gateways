@@ -1,0 +1,33 @@
+[Unit]
+Description=privatius sprachbruecke (Hermes am Telefon: PIN, Spracherkennung, Hermes, Piper; Rust, Benutzer voicebr)
+
+[Container]
+ContainerName=sprachbruecke
+Image=localhost/privatius-sprachbruecke:1
+Pull=never
+# Host-Netz nur fuer Loopback: AudioSocket 127.0.0.1:9092 (von Asterisk), Hermes-API 127.0.0.1:8642,
+# llmproxy 127.0.0.1:8090. privatius-alarm-egress (Tabelle privatius_voicebr) laesst nichts anderes zu.
+Network=host
+User=0:0
+ReadOnly=true
+DropCapability=all
+NoNewPrivileges=true
+SecurityLabelLevel=s0
+PidsLimit=128
+PodmanArgs=--memory=128m
+Environment=TZ=Europe/Berlin SPRACHBRUECKE_CONFIG=/app/sprachbruecke.json
+Volume=/opt/privatius/sprachbruecke:/app:ro
+Volume=/var/lib/voicebr-cred:/run/cred:ro
+Volume=/var/lib/voicebr-pin:/run/pin:ro
+Volume=/var/lib/voicebr-state:/var/lib/sprachbruecke
+Volume=/var/lib/voicebr-meldung/meldung:/run/meldung
+# 2026-12-14: Anrufe von Hermes (privatius-anruf legt <uuid>.json mit dem Grund ab, hier gelesen und gelöscht)
+Volume=/var/lib/voicebr-anruf:/run/anruf
+Volume=/srv/hermes-stack/run/tts:/run/tts:ro
+
+[Service]
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

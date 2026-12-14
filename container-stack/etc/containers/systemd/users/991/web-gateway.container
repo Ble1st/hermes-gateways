@@ -1,0 +1,32 @@
+[Unit]
+Description=privatius web-gateway (Websuche/Abruf fuer Hermes, eigener Benutzer)
+
+[Container]
+ContainerName=web-gateway
+Image=docker.io/library/python:3.12-slim
+User=1000:1000
+ReadOnly=true
+DropCapability=all
+NoNewPrivileges=true
+SecurityLabelLevel=s0
+PidsLimit=64
+PodmanArgs=--memory=256m
+Environment=WEB_GATEWAY_CONFIG=/app/web-gateway.json CREDENTIALS_DIRECTORY=/run/cred PYTHONDONTWRITEBYTECODE=1
+Volume=/opt/privatius/web-gateway:/app:ro
+Volume=/var/lib/webgw-state:/var/lib/web-gateway
+Volume=/var/lib/webgw-koeder:/run/cred/privatius-koeder:ro
+Volume=/srv/hermes-stack/run/web:/run/web
+# 2026-12-05: SearXNG-Socket (Suchbackend), nur lesend
+Volume=/var/lib/webgw-searxng:/run/searxng:ro
+# 2026-12-03: Meldungen und Koeder-Anforderungen als Dateien, root (privatius-spool.path) leitet weiter
+Volume=/var/lib/webgw-meldung/meldung:/run/web-meldung
+Volume=/var/lib/webgw-meldung/koeder:/run/privatius-koeder
+Exec=python3 -I /app/web_gateway.py
+
+[Service]
+Restart=always
+RestartSec=5
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target

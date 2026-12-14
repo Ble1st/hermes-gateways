@@ -1,0 +1,8 @@
+name: privatius-pakete
+label: "privatius Paket-Anträge"
+version: 1.0.0
+description: "Python-Pakete für die Sandbox beantragen; bereitgestellt erst nach /pipok <code> des Besitzers (nur fertige Wheels)."
+provides_tools:
+  - paket_beantragen
+capabilities:
+  - tools.override

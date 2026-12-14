@@ -1,0 +1,13 @@
+[package]
+name = "telefon"
+version = "1.0.0"
+edition = "2021"
+description = "privatius telefon: Alarm-Anrufe ueber Asterisk (AudioSocket), Ansage per Piper, Zu-/Absage per Taste"
+
+[dependencies]
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+strip = true

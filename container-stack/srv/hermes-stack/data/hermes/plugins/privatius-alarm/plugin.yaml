@@ -1,0 +1,8 @@
+name: privatius-alarm
+label: "privatius GroupAlarm"
+version: 1.0.0
+description: "GroupAlarm-Alarme: /alarm zeigt offene Alarme, /ja <code> bzw. /nein <code> meldet Zu-/Absage (Code nur aus der Signal-Alarmmeldung). Keine Tools fürs Sprachmodell."
+provides_commands:
+  - alarm
+  - ja
+  - nein

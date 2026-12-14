@@ -1,0 +1,15 @@
+[package]
+name = "sprachbruecke"
+version = "1.0.0"
+edition = "2021"
+description = "privatius sprachbruecke: Telefon (Asterisk AudioSocket) <-> Spracherkennung -> Hermes -> Piper"
+
+[dependencies]
+serde_json = "1"
+sha2 = "0.10"
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+strip = true

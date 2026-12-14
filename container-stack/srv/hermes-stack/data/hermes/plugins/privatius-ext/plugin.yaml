@@ -1,0 +1,14 @@
+name: privatius-ext
+label: "privatius Externe Systeme"
+version: 2.3.0
+description: "Zustand externer Systeme (TrueNAS nur lesend; Server per SSH: Status, Container, SMART, Logs lesend; Dienst-Neustart, Updates, Server-Neustart nur mit Code des Besitzers) über das ext-gateway."
+provides_commands:
+  - truenas
+  - server
+  - serverok
+  - servernein
+provides_tools:
+  - truenas_status
+  - server_status
+  - server_logs
+  - server_aktion

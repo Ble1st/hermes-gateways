@@ -1,0 +1,4 @@
+name: privatius-sprache
+label: "privatius Sprache"
+version: 1.0.0
+description: "Sprachnachrichten: Erkennung über llmproxy (Mistral Voxtral, EU), Antwort per lokaler Piper-Stimme ohne Netz. Keine Werkzeuge."

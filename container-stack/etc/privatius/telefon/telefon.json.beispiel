@@ -1,0 +1,13 @@
+{
+  "listen_socket": "/run/telefon/telefon.sock",
+  "socket_mode": 438,
+  "audiosocket": "127.0.0.1:9093",
+  "tts_socket": "/run/tts/tts.sock",
+  "spool": "/var/spool/asterisk",
+  "trunk": "sipload",
+  "ziel": "",
+  "wartezeit_s": 45,
+  "versuche": 2,
+  "max_anrufe_tag": 20,
+  "state_dir": "/var/lib/telefon"
+}

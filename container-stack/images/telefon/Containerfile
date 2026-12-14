@@ -1,0 +1,13 @@
+# privatius telefon: Alarm-Anrufe über Asterisk-AudioSocket (Rust, statisch gegen musl, Laufzeit-Image ohne Shell)
+FROM docker.io/library/rust:1-alpine AS bau
+RUN apk add --no-cache musl-dev
+WORKDIR /bau
+COPY Cargo.toml Cargo.lock* ./
+COPY src ./src
+ENV CARGO_BUILD_JOBS=2
+RUN cargo build --release && ./target/release/telefon --version
+
+FROM scratch
+COPY --from=bau /bau/target/release/telefon /telefon
+USER 0:0
+ENTRYPOINT ["/telefon"]

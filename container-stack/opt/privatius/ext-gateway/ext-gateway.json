@@ -1,0 +1,20 @@
+{
+  "listen_socket": "/run/ext/ext.sock",
+  "socket_mode": 438,
+  "allowed_peer_uids": [
+    65534
+  ],
+  "audit_path": "/var/lib/ext-gateway/audit.jsonl",
+  "state_path": "/var/lib/ext-gateway/state.json",
+  "status_path": "/var/lib/ext-gateway/status.json",
+  "notify_spool": "/run/ext-meldung",
+  "truenas": {
+    "host": "<TRUENAS_NETBIRD_IP>",
+    "fingerprint_sha256": "48:DB:74:31:ED:B0:8C:2B:7F:54:24:F8:81:86:8D:09:AF:B9:17:20:B8:08:A2:27:23:A2:90:4E:4E:AE:6E:08",
+    "username": "privatius",
+    "credential": "truenas-ro"
+  },
+  "ssh": {
+    "hosts": {}
+  }
+}

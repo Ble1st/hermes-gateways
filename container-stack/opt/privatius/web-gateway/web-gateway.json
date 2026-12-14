@@ -1,0 +1,20 @@
+{
+ "listen_socket": "/run/web/web.sock",
+ "socket_mode": 438,
+ "audit_path": "/var/lib/web-gateway/audit.jsonl",
+ "notify_socket": "/nonexistent",
+ "allowed_peer_uids": [
+  65534
+ ],
+ "search": {
+  "backend": "searxng",
+  "max_results": 8,
+  "searxng_socket": "/run/searxng/searxng.sock",
+  "fallback_duckduckgo": true
+ },
+ "notify_spool": "/run/web-meldung",
+ "policy": {
+  "mode": "report",
+  "report_days": 7
+ }
+}

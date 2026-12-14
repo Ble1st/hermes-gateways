@@ -1,0 +1,8 @@
+name: privatius-skills
+label: "privatius Skill-Vorschläge"
+version: 1.0.0
+description: "Hermes schlägt Skills vor; übernommen werden sie erst nach /skillok <code> des Besitzers (Skills sind im Container nur lesbar)."
+provides_tools:
+  - skill_vorschlagen
+capabilities:
+  - tools.override

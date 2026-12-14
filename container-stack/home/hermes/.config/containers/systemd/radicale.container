@@ -1,0 +1,21 @@
+[Unit]
+Description=privatius radicale (Kalender/Aufgaben/Kontakte, im Pod hermes-gateway)
+
+[Container]
+ContainerName=radicale
+Image=localhost/radicale:3.9.0
+Pod=hermes-gateway.pod
+ReadOnly=true
+DropCapability=all
+NoNewPrivileges=true
+PidsLimit=64
+PodmanArgs=--memory=256m
+Volume=/srv/hermes-stack/data/radicale:/var/lib/radicale
+Volume=/srv/hermes-stack/radicale-secrets:/etc/radicale-secrets:ro
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

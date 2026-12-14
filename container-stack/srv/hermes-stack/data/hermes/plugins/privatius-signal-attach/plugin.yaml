@@ -1,0 +1,9 @@
+name: privatius-signal-attach
+label: "privatius Signal-Anhänge"
+# 2026-11-24 (Sicherheitsreview): abgelehnte Anhänge werden entfernt statt als Pfad weitergereicht; image_cache/document_cache nicht mehr freigegeben
+# 2026-11-25 (fix-b8): cache/images und cache/documents (eingehend) gesperrt; generated_images (privatius-bild) freigegeben
+version: 1.3.0
+description: "Ausgehende Signal-Anhänge als data:-URI an signal-cli (signal-cli hat ProtectHome, liest /home nicht). Nur freigegebene Ordner, keine Config/Schlüssel/Datenbanken."
+provides_tools: []
+capabilities:
+  - tools.override

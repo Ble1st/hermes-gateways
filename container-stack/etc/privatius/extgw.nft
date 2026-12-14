@@ -1,0 +1,12 @@
+# 2026-12-04: Egress fuer ext-gateway (Benutzer extgw): nur TrueNAS (NetBird) Port 443
+add table inet privatius_extgw
+delete table inet privatius_extgw
+table inet privatius_extgw {
+	chain output {
+		type filter hook output priority filter; policy accept;
+		meta skuid != 990 accept
+		ct state established,related accept
+		ip daddr <TRUENAS_NETBIRD_IP> tcp dport 443 accept
+		counter reject
+	}
+}

@@ -1,0 +1,19 @@
+{
+  "socket": "/srv/hermes-stack/run/sandbox/sandbox.sock",
+  "allowed_peer_uids": [
+    109999
+  ],
+  "image": "localhost/privatius-sandbox:2",
+  "memory_mb": 768,
+  "cpus": 1.0,
+  "pids": 256,
+  "max_running": 2,
+  "max_sandboxes": 6,
+  "exec_max_s": 3600,
+  "idle_delete_days": 3,
+  "tmp_mb": 256,
+  "volumes": [
+    "/srv/hermes-stack/arbeit/sandbox:/arbeit",
+    "/var/lib/sandbox/wheelhouse:/opt/wheelhouse:ro"
+  ]
+}

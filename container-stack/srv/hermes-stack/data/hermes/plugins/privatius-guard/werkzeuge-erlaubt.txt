@@ -1,0 +1,16 @@
+# Ziel: /home/hermes/.hermes/plugins/privatius-guard/werkzeuge-erlaubt.txt (root:root 0644, versiegelt)
+#
+# privatius-guard v3.1 sperrt jedes Werkzeug, das weder gesperrt (BLOCKED_PREFIXES) noch freigegeben
+# (KNOWN_TOOLS im Code oder eine Zeile hier) ist. Kommt nach einem Hermes-Update ein neues Werkzeug
+# dazu, meldet der Guard das einmal per Signal ("unbekanntes Werkzeug ... gesperrt") und im Audit-Log
+# (~/.hermes/logs/guard-audit.log, Zeile "BLOCK unbekannt <name>").
+#
+# Freigeben (als root), wenn das Werkzeug gebraucht wird und harmlos ist:
+#   eine Zeile mit dem Namen hier eintragen, dann: systemctl restart hermes-gateway
+# Gesperrte Präfixe (terminal, process, file_, browser, mcp_, ...) lassen sich hier NICHT freigeben.
+#
+# Notbehelf, falls nach einem Update vieles klemmt: eine Zeile nur mit "*" schaltet auf das alte
+# Verhalten zurück (unbekannte Werkzeuge laufen, werden nur protokolliert). Danach die Namen aus dem
+# Audit-Log ("UNBEKANNT tool ...") prüfen, einzeln eintragen und den Stern wieder entfernen.
+#
+# Format: ein Name pro Zeile, Kleinbuchstaben/Ziffern/_.:- , "#" leitet einen Kommentar ein.

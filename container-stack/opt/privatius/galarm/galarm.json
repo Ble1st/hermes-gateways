@@ -1,0 +1,15 @@
+{
+  "api_base": "https://app.groupalarm.com/api/v1",
+  "token_file": "/run/cred/groupalarm-token",
+  "poll_s": 15,
+  "listen_socket": "/run/alarm/alarm.sock",
+  "socket_mode": 438,
+  "notify_spool": "/run/alarm-meldung",
+  "telefon_socket": "/run/telefon/telefon.sock",
+  "anruf": true,
+  "state_path": "/var/lib/galarm/state.json",
+  "status_path": "/var/lib/galarm/status.json",
+  "ctl_dir": "/run/ctl",
+  "melde_neu_max_min": 30,
+  "code_ttl_h": 6
+}

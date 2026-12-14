@@ -1,0 +1,6 @@
+name: privatius-brain
+# 2026-11-24 (Sicherheitsreview): Werkzeug-Wichtigkeit max. 3, Transkripte/Abruf ohne Marker-Fälschung, nur Besitzer-Chats
+# 2026-11-25 (fix-b8): Befehle /vergiss <id> und /erinnerungen [n] für den Besitzer (ohne Modell)
+version: 1.3.0
+description: "Gedächtnis nach Vorbild des Gehirns: Kurzzeit (Episoden), nächtliche Konsolidierung (Tagebuch + Fakten), Vergessenskurve, hybrider Abruf. Nur lokal + llmproxy."
+hooks: []

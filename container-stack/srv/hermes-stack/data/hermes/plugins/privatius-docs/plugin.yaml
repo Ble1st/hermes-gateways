@@ -1,0 +1,10 @@
+name: privatius-docs
+label: "privatius Docs"
+version: 2.1.0
+description: "document_read: per Signal geschickte Dokumente und Fotos lesen (OCR über llmproxy); dokument_ablegen / dokumente_suchen: eigenes Archiv."
+provides_tools:
+  - document_read
+  - dokument_ablegen
+  - dokumente_suchen
+capabilities:
+  - tools.override

@@ -1,0 +1,16 @@
+name: privatius-guard
+label: "privatius Guard"
+# 2026-11-30 (Container-Port v4.0): hermes-agent rootless im Pod; Notaus/Ruhe direkt über
+# gemountete Volumes (killswitch/ruhe), Aufheben nur per SSH (root). Dienste-Status über
+# HTTP-Probes statt systemctl, Alarme über /run/sockets/notify.sock (signal-broker).
+version: 4.19.0
+description: "Notaus, Ruhemodus, Dienststatus (Container-Probes), Lagebericht und Werkzeug-Policy (Positivliste, Verhaltens-Bremse, Cron-Regeln). Kein sudo: Notaus sperrt llmproxy per Killswitch-Datei."
+provides_commands:
+  - notaus
+  - an
+  - svcstatus
+  - lage
+  - ruhe
+  - zurueck
+provides_tools:
+  - security_report

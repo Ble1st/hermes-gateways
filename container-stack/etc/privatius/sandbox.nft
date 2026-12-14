@@ -1,0 +1,12 @@
+# privatius: Benutzer sandbox (uid 983) darf nichts nach außen (Sandboxen laufen mit --network=none).
+# 2026-12-14: NUR Pakete mit Socket von uid 983 sperren. Die frühere Form "meta skuid != 983 accept; reject"
+# verwarf auch Pakete OHNE Socket-Besitzer (Kernel-WireGuard von NetBird) -> TrueNAS-Tunnel tot.
+add table inet privatius_sandbox
+delete table inet privatius_sandbox
+table inet privatius_sandbox {
+	chain output {
+		type filter hook output priority filter; policy accept;
+		meta skuid 983 oifname "lo" accept
+		meta skuid 983 counter reject
+	}
+}

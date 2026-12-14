@@ -1,0 +1,8 @@
+name: privatius-anruf
+label: "privatius Anruf"
+version: 1.0.0
+description: "Hermes ruft den Besitzer an (feste Nummer nur am Server, Grenzen von root geprüft); danach Gespräch mit PIN."
+provides_tools:
+  - anrufen
+capabilities:
+  - tools.override

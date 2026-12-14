@@ -1,0 +1,41 @@
+# privatius-sandbox 2 (2026-12-14): Image für Hermes' Terminal-Sandbox (dispatch). Läuft ohne Netz.
+# Alles, was Hermes zum Programmieren braucht, muss hier drin sein (kein Nachinstallieren aus dem Netz).
+# Python-Pakete darüber hinaus nur per Freigabe (/pipok) aus /opt/wheelhouse (read-only eingebunden).
+FROM docker.io/library/python:3.13-slim-trixie
+# slim schließt man-Pages/Doku aus -> Ausschlüsse entfernen, damit Offline-Doku (man, python3-doc) da ist
+RUN rm -f /etc/dpkg/dpkg.cfg.d/docker* /etc/dpkg/dpkg.cfg.d/excludes \
+    && apt-get update && apt-get install -y --no-install-recommends \
+        git jq procps less file sqlite3 xz-utils unzip zip bc nano ca-certificates \
+        build-essential gdb valgrind strace \
+        nodejs default-jdk-headless rustc cargo golang-go \
+        shellcheck ripgrep fd-find tree cloc hyperfine \
+        graphviz pandoc \
+        man-db manpages manpages-dev python3-doc tealdeer \
+    && apt-get install -y --no-install-recommends --reinstall coreutils findutils grep sed tar gzip bash util-linux diffutils \
+    && ln -s /usr/bin/fdfind /usr/local/bin/fd \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir requests pyyaml python-dateutil \
+        pytest hypothesis ruff mypy \
+        numpy pandas scipy sympy networkx matplotlib duckdb \
+    && mandb -q \
+    && (tldr --update || true)
+# Git: Repos in /arbeit gehören (aus Sicht der Sandbox) root; Hermes committet nur lokal, pushen macht der Besitzer
+RUN git config --system safe.directory '*' \
+    && git config --system init.defaultBranch main \
+    && git config --system user.name "Hermes" \
+    && git config --system user.email "hermes@privatius.invalid" \
+    && git config --system core.hooksPath /dev/null
+ENV PIP_NO_INDEX=1 \
+    PIP_FIND_LINKS=/opt/wheelhouse \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    MPLBACKEND=Agg \
+    JAVA_TOOL_OPTIONS="-Xmx384m -XX:+UseSerialGC" \
+    GOTOOLCHAIN=local GOPROXY=off GOFLAGS=-mod=mod \
+    CARGO_NET_OFFLINE=true
+RUN printf '%s\n' \
+  'Privatius-Sandbox (ohne Netz). Dauerhafte Dateien und Git-Projekte: /arbeit (gehört dem Besitzer; nur lokal committen, nie pushen).' \
+  'Doku offline: man <befehl>, tldr <befehl>, Python-Doku unter /usr/share/doc/python3-doc/html.' \
+  'Weitere Python-Pakete: nur aus /opt/wheelhouse (pip install <name>); fehlt eins -> mit paket_beantragen beim Besitzer anfragen.' \
+  > /etc/motd-privatius
+WORKDIR /root
+CMD ["sleep", "infinity"]

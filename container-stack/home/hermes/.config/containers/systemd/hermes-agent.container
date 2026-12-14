@@ -1,0 +1,49 @@
+[Unit]
+Description=Hermes Agent (nousresearch) - Agent im Pod, LLM via llmproxy
+
+[Container]
+ContainerName=hermes-agent
+Image=docker.io/nousresearch/hermes-agent:latest
+Pod=hermes-gateway.pod
+Exec=gateway run
+EnvironmentFile=/srv/hermes-stack/.env
+Environment=OPENAI_API_BASE=http://127.0.0.1:8090/v1
+Environment=OPENAI_BASE_URL=http://127.0.0.1:8090/v1
+Environment=SIGNAL_HTTP_URL=http://127.0.0.1:8085
+Environment=SIGNAL_ALLOWED_USERS=<BESITZER_NUMMER>
+Environment=SIGNAL_HOME_CHANNEL=<BESITZER_NUMMER>
+Environment=SIGNAL_HOME_CHANNEL_NAME=Besitzer
+# 2026-12-07: API im Pod-Netz statt nur Pod-Loopback, damit PublishPort 127.0.0.1:8642 (Host) ankommt
+Environment=API_SERVER_HOST=0.0.0.0
+Volume=/srv/hermes-stack/data/hermes:/opt/data
+# 2026-11-30: Terminal freigegeben -> alles, was Code/Policy in den Gateway-Prozess laedt, read-only
+Volume=/srv/hermes-stack/data/hermes/plugins:/opt/data/plugins:ro
+Volume=/srv/hermes-stack/data/hermes/hooks:/opt/data/hooks:ro
+Volume=/srv/hermes-stack/data/hermes/config.yaml:/opt/data/config.yaml:ro
+Volume=/srv/hermes-stack/data/hermes/.env:/opt/data/.env:ro
+# 2026-12-14 (Sicherheitsreview, Entscheidung des Besitzers): Skills und Persönlichkeit nur lesend
+Volume=/srv/hermes-stack/data/hermes/skills:/opt/data/skills:ro
+Volume=/srv/hermes-stack/data/hermes/SOUL.md:/opt/data/SOUL.md:ro
+Volume=/srv/hermes-stack/run/sockets:/run/sockets
+Volume=/srv/hermes-stack/run/tts:/run/tts
+Volume=/srv/hermes-stack/run/web:/run/web:ro
+Volume=/srv/hermes-stack/run/ext:/run/ext:ro
+Volume=/srv/hermes-stack/run/pentest:/run/pentest:ro
+Volume=/srv/hermes-stack/run/sandbox:/run/sandbox:ro
+Volume=/srv/hermes-stack/run/anruf:/run/anruf
+Volume=/srv/hermes-stack/run/skill:/run/skill
+Volume=/srv/hermes-stack/run/pip:/run/pip
+Volume=/srv/hermes-stack/arbeit/hermes:/arbeit
+# 2026-12-14: Datei-Werkzeuge (laufen in der Sandbox) dürfen auch nach /arbeit und /tmp schreiben
+Environment=HERMES_WRITE_SAFE_ROOT=/opt/data:/arbeit:/tmp
+Volume=/srv/hermes-stack/run/alarm:/run/alarm:ro
+Volume=/srv/hermes-stack/run/killswitch:/etc/privatius/killswitch
+Volume=/srv/hermes-stack/run/guard:/etc/privatius/ruhe
+PodmanArgs=--security-opt no-new-privileges=true
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,1 @@
+Upstream: NousResearch/hermes-labs-plugins@f9fd3a3f3990369e7a8b01eccc7fd2eba9f10bc7 (inbox). Nicht im Repo gespiegelt; Einspielen siehe README.
