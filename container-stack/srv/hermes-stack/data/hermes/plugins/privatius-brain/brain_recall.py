@@ -41,7 +41,7 @@ def rank(store, query: str, qvec=None, top_k: int = 6, min_score: float = 0.30):
             if v is not None and len(v) == len(qvec):
                 sem = max(0.0, sum(x * y for x, y in zip(qvec, v)) / (qn * bs.norm(v)))
         lex = bm.get(mid, 0.0)
-        if sem < 0.35 and lex == 0.0:
+        if sem < 0.35 and not lex:
             continue                                 # gar keine Verbindung zur Frage
         ret = bs.retention(stab, last_seen, now)
         score = (0.50 * sem if qvec else 0.0) + (0.20 if qvec else 0.55) * lex + 0.15 * ret + 0.15 * (imp / 5)

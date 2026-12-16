@@ -2,12 +2,12 @@
 FROM docker.io/library/rust:1-alpine AS bau
 RUN apk add --no-cache musl-dev
 WORKDIR /bau
-COPY Cargo.toml Cargo.lock* ./
+COPY Cargo.toml Cargo.lock ./
 COPY src ./src
 ENV CARGO_BUILD_JOBS=2
-RUN cargo build --release && ./target/release/sprachbruecke --version
+RUN cargo build --release --locked && ./target/release/sprachbruecke --version
 
 FROM scratch
 COPY --from=bau /bau/target/release/sprachbruecke /sprachbruecke
-USER 0:0
+USER 1000:1000
 ENTRYPOINT ["/sprachbruecke"]

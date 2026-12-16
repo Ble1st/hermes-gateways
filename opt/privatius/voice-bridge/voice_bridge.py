@@ -253,6 +253,21 @@ def pctl(sorted_vals: list, p: float) -> float:
     return sorted_vals[lo] + (sorted_vals[hi] - sorted_vals[lo]) * (k - lo)
 
 
+def _read_bytes(path: str) -> bytes:
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def _write_bytes(path: str, data: bytes):
+    with open(path, "wb") as f:
+        f.write(data)
+
+
+def _read_text(path: str) -> str:
+    with open(path) as f:
+        return f.read().strip()
+
+
 def load_config():
     CFG["config_path"] = os.environ.get("VOICE_BRIDGE_CONFIG", CFG["config_path"])
     try:
@@ -1087,8 +1102,7 @@ class Phrases:
         for k, t in CFG["phrases"].items():
             path = self._path(k, t)
             try:
-                with open(path, "rb") as f:
-                    data = f.read()
+                data = await asyncio.to_thread(_read_bytes, path)
                 if data:
                     self.pcm[k] = data
                     continue
@@ -1105,8 +1119,7 @@ class Phrases:
                 if CFG.get("tts_backend") == "mistral":
                     await asyncio.sleep(2.1)
                 try:
-                    with open(path, "wb") as f:
-                        f.write(self.pcm[k])
+                    await asyncio.to_thread(_write_bytes, path, self.pcm[k])
                 except Exception:
                     pass
             except Exception as e:
@@ -1438,7 +1451,7 @@ class Call:
                 await asyncio.sleep(max(0.2, dur))
         except asyncio.CancelledError:
             log("wartemusik_ende", call=self.id, runden=gespielt)
-            return
+            raise
 
 
     async def read_pin(self, deadline: float | None = None):
@@ -2208,7 +2221,7 @@ async def main():
     load_config()
     pin_startup_check()       # 2026-11-24 (Sicherheitsreview): Warnung bei schwacher PIN-Konfiguration
     key_path = os.path.join(os.environ.get("CREDENTIALS_DIRECTORY", "/nonexistent"), "hermes-api-key")
-    api_key = os.environ.get("VOICE_BRIDGE_HERMES_KEY") or open(key_path).read().strip()
+    api_key = os.environ.get("VOICE_BRIDGE_HERMES_KEY") or await asyncio.to_thread(_read_text, key_path)
     b = Bridge(api_key)
     t = time.monotonic()
     await b.phrases.load()

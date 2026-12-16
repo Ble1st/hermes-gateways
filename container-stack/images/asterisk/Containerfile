@@ -6,4 +6,5 @@ RUN apk add --no-cache asterisk \
  && for m in res_pjsip chan_pjsip res_audiosocket app_audiosocket pbx_spool res_pjsip_outbound_registration codec_alaw; do \
       test -f /usr/lib/asterisk/modules/$m.so || { echo "Modul fehlt: $m"; exit 1; }; done \
  && asterisk -V
+USER asterisk
 ENTRYPOINT ["/usr/sbin/asterisk", "-f", "-n", "-vvv"]

@@ -146,11 +146,11 @@ def _rewrite(payload) -> None:
         params["message"] = f"{msg}\n\n{note}" if isinstance(msg, str) and msg.strip() else note
 
 
-def _install() -> bool:
+def _install() -> None:
     import httpx
     orig = httpx.AsyncClient.post
     if getattr(orig, "_privatius_attach", False):
-        return True
+        return
 
     async def post(self, url, *args, **kwargs):
         try:
@@ -163,7 +163,6 @@ def _install() -> bool:
 
     post._privatius_attach = True
     httpx.AsyncClient.post = post
-    return True
 
 
 def register(ctx):

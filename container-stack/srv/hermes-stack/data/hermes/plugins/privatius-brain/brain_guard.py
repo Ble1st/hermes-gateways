@@ -31,8 +31,8 @@ _SECRET = [
     ("api_key", re.compile(r"\b(?:sk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}|tskey-[A-Za-z0-9-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}"
                            r"|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|glpat-[A-Za-z0-9_-]{20,})")),
     ("jwt", re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}")),
-    ("credential", re.compile(r"(?i)\b(?:[\w.-]*(?:api[_-]?key|secret|token|passw(?:or)?d|passwort|kennwort|pin|passphrase)[\w.-]*)\s*[:=]\s*['\"]?[^\s'\",;]{4,}")),
-    ("credential_de", re.compile(r"(?i)\b(?:wlan-?|wifi-?|e-?mail-?|bank-?|handy-?|sim-?)?(?:passwort|passwörter|password|kennwort|pin|puk|zugangscode|geheimzahl)\b[^.\n]{0,30}?\b(?:ist|lautet|is|heißt)\s*:?\s*['\"]?\S{3,}")),
+    ("credential", re.compile(r"(?i)\b[\w.-]{0,32}(?:api[_-]?key|secret|token|passw(?:or)?d|passwort|kennwort|pin|passphrase)[\w.-]{0,32}\s*[:=]\s*['\"]?[^\s'\",;]{4,}")),
+    ("credential_de", re.compile(r"(?i)\b(?:wlan-?|wifi-?|e-?mail-?|bank-?|handy-?|sim-?)?(?:passwort|passwörter|password|kennwort|pin|puk|zugangscode|geheimzahl)\b[^.\n]{0,30}\b(?:ist|lautet|is|heißt)\s*:?\s*['\"]?\S{3,}")),
     # IBAN vor Karte prüfen: sonst schwärzt die Kartenregel nur einen Teil der IBAN
     ("iban", re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,7}(?: ?[A-Z0-9]{1,3})?\b")),
     ("card", re.compile(r"(?<![\d.:])[2-6](?:\d[ -]?){11,17}\d(?![\d.:])")),

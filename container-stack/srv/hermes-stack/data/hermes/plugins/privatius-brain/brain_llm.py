@@ -40,7 +40,7 @@ def chat_json(token: str, model: str, system: str, user: str, max_tokens: int = 
         content = j["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError):
         raise LLMError("unerwartete Antwort")
-    content = re.sub(r"^```(?:json)?\s*|\s*```$", "", (content or "").strip())
+    content = re.sub(r"(?:\A```(?:json)?\s*)|(?:\s*```\Z)", "", (content or "").strip())
     try:
         out = json.loads(content)
     except ValueError:
