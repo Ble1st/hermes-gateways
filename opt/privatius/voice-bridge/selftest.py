@@ -41,6 +41,12 @@ HOST, PORT = "127.0.0.1", int(os.environ.get("VB_PORT", str(vb.CFG["listen_port"
 SIL = b"\0" * vb.FRAME
 
 
+def _search_code(path: str):
+    with open(path) as f:
+        m = re.search(r"Telefon-Code:\s*(\d{4,10})\b", f.read())
+    return m.group(1) if m else None
+
+
 class Caller:
     def __init__(self):
         self.out = []              # Rahmen, die als nächstes gesendet werden (sonst Stille)
@@ -149,10 +155,9 @@ async def read_code():
         end = time.monotonic() + 30
         while time.monotonic() < end:
             try:
-                with open(path) as f:
-                    m = re.search(r"Telefon-Code:\s*(\d{4,10})\b", f.read())
+                m = await asyncio.to_thread(_search_code, path)
                 if m:
-                    return m.group(1)
+                    return m
             except FileNotFoundError:
                 pass
             await asyncio.sleep(0.2)

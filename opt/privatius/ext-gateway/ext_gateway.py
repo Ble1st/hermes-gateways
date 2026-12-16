@@ -521,7 +521,7 @@ class TrueNAS:
         if not lines[0].startswith("HTTP/1.1 101"):
             raise TNError("proto", f"kein WebSocket-Upgrade ({lines[0][:40]})")
         hdr = {l.split(":", 1)[0].strip().lower(): l.split(":", 1)[1].strip() for l in lines[1:] if ":" in l}
-        acc = base64.b64encode(hashlib.sha1(k + WS_GUID).digest()).decode()
+        acc = base64.b64encode(hashlib.sha1(k + WS_GUID, usedforsecurity=False).digest()).decode()
         if hdr.get("sec-websocket-accept") != acc:
             raise TNError("proto", "falsches Sec-WebSocket-Accept")
 
@@ -1012,6 +1012,11 @@ def read_key(name: str) -> str:
     return k
 
 
+def _read_status_json(path: str):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
 # --------------------------------------------------------------------------
 # Gateway
 # --------------------------------------------------------------------------
@@ -1107,8 +1112,7 @@ class Gateway:
         op = req.get("op")
         if op == "status":
             try:
-                with open(self.cfg["status_path"], encoding="utf-8") as f:
-                    st = json.load(f)
+                st = await asyncio.to_thread(_read_status_json, self.cfg["status_path"])
             except (OSError, ValueError):
                 return {"ok": False, "error": "noch keine Hintergrund-Abfrage"}
             self.audit("status", peer=uid)

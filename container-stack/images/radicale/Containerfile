@@ -1,7 +1,7 @@
 # privatius radicale: Kalender, Aufgaben, Kontakte (CalDAV/CardDAV) im Pod hermes-gateway
 FROM docker.io/library/python:3.12-slim
 COPY requirements.lock /tmp/requirements.lock
-RUN pip install --no-cache-dir -r /tmp/requirements.lock && rm /tmp/requirements.lock \
+RUN pip install --no-cache-dir --only-binary :all: -r /tmp/requirements.lock && rm /tmp/requirements.lock \
  && useradd -u 2000 -M -d /var/lib/radicale -s /usr/sbin/nologin radicale
 COPY config rights /etc/radicale/
 USER 2000:2000

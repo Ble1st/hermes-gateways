@@ -14,9 +14,11 @@ RUN rm -f /etc/dpkg/dpkg.cfg.d/docker* /etc/dpkg/dpkg.cfg.d/excludes \
     && apt-get install -y --no-install-recommends --reinstall coreutils findutils grep sed tar gzip bash util-linux diffutils \
     && ln -s /usr/bin/fdfind /usr/local/bin/fd \
     && rm -rf /var/lib/apt/lists/* \
-    && pip install --no-cache-dir requests pyyaml python-dateutil \
-        pytest hypothesis ruff mypy \
-        numpy pandas scipy sympy networkx matplotlib duckdb \
+    && pip install --no-cache-dir --only-binary :all: \
+        requests==2.34.2 pyyaml==6.0.5 python-dateutil==4.0.0 \
+        pytest==9.2.0 hypothesis==6.177.0 ruff==0.17.7 mypy==2.5.0 \
+        numpy==2.5.5 pandas==3.1.2 scipy==1.18.1 sympy==1.14.0 \
+        networkx==3.7 matplotlib==3.11.2 duckdb==2.0.1 \
     && mandb -q \
     && (tldr --update || true)
 # Git: Repos in /arbeit gehören (aus Sicht der Sandbox) root; Hermes committet nur lokal, pushen macht der Besitzer
