@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main, devel]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pruefung:
+    name: ShellCheck, Hadolint, Unit-Pruefung
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ShellCheck installieren
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
+
+      - name: ShellCheck
+        run: |
+          FAIL=0
+          while IFS= read -r -d '' S; do
+            echo "-- $S"
+            shellcheck "$S" || FAIL=1
+          done < <(find . -type f \( -name "*.sh" -o -path "*/sbin/*" -o -path "*/usr/local/sbin/*" -o -path "*/bin/*" \) \
+            ! -path "./.git/*" -print0)
+          exit $FAIL
+
+      - name: Hadolint (Containerfiles)
+        run: |
+          FAIL=0
+          while IFS= read -r -d '' F; do
+            echo "-- $F"
+            docker run --rm -i hadolint/hadolint < "$F" || FAIL=1
+          done < <(find . -type f -name "Containerfile*" ! -path "./.git/*" -print0)
+          exit $FAIL
+
+      - name: systemd-Units pruefen
+        continue-on-error: true
+        run: |
+          find . -name "*.service" ! -path "./.git/*" -print0 |
+            xargs -0 -r systemd-analyze verify
