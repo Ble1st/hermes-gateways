@@ -39,7 +39,7 @@ jobs:
           FAIL=0
           while IFS= read -r -d '' F; do
             echo "-- $F"
-            docker run --rm -i hadolint/hadolint hadolint --failure-threshold error - < "$F" || FAIL=1
+            docker run --rm -i hadolint/hadolint --failure-threshold error - < "$F" || FAIL=1
           done < <(find . -type f -name "Containerfile*" ! -path "./.git/*" -print0)
           exit $FAIL
 
