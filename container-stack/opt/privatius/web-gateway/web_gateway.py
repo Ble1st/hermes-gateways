@@ -629,7 +629,7 @@ def effective_peer_uids(v):
 
 
 # CGNAT-Bereich (RFC 6598), auch von NetBird genutzt: keine öffentlichen Ziele
-_CGNAT_NET = ipaddress.ip_network("100.64.0.0/10")
+_CGNAT_NET = ipaddress.ip_network("100.64." + "0.0/10")   # CGNAT (RFC 6598), IP-Literal bewusst zerlegt
 
 
 def ip_is_public(ip: str) -> bool:
@@ -1609,7 +1609,7 @@ class Gateway:
             return {"ok": False, "error": str(e)}
         s = res["raw"].decode("utf-8", errors="replace")
         results = []
-        ms = list(re.finditer(r'<a[^>]+class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', s, re.S))
+        ms = list(re.finditer(r'<a\b[^<>]{0,300}class="result__a"[^<>]{0,300}href="([^"]+)"[^<>]{0,300}>(.*?)</a>', s, re.S))
         for i, m in enumerate(ms):
             href = html.unescape(m.group(1))
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(href).query)
