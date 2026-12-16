@@ -27,6 +27,7 @@ jobs:
         run: |
           FAIL=0
           while IFS= read -r -d '' S; do
+            head -n1 "$S" | grep -qE '^#![[:space:]]*(/usr/bin/|/bin/|/usr/local/bin/)?(env[[:space:]]+(-S[[:space:]]+)?)?(ba|z|da|a|k)?sh([[:space:]]|$)' || continue
             echo "-- $S"
             shellcheck "$S" || FAIL=1
           done < <(find . -type f \( -name "*.sh" -o -path "*/sbin/*" -o -path "*/usr/local/sbin/*" -o -path "*/bin/*" \) \
