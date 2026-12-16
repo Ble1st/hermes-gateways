@@ -542,7 +542,7 @@ def html_to_text(raw: str) -> tuple[str, str, list]:
         pass
     text = "".join(p.out)
     text = re.sub(r"[ \t\r\f\v]+", " ", text)
-    text = re.sub(r"[ \t]*\n[ \t]*", "\n", text)
+    text = re.sub(r" *\n *", "\n", text)
     text = re.sub(r"\n{3,}", "\n\n", text).strip()
     return " ".join(p.title.split()), text, p.links
 
@@ -621,17 +621,13 @@ def effective_peer_uids(v):
     return frozenset(v), None
 
 
-# CGNAT-Bereich (RFC 6598), auch von NetBird genutzt: keine öffentlichen Ziele
-_CGNAT_NET = ipaddress.ip_network("100.64.0.0/10")
-
-
 def ip_is_public(ip: str) -> bool:
     a = ipaddress.ip_address(ip)
     if isinstance(a, ipaddress.IPv6Address) and a.ipv4_mapped:
         a = a.ipv4_mapped
     if a.is_private or a.is_loopback or a.is_link_local or a.is_multicast or a.is_reserved or a.is_unspecified:
         return False
-    if isinstance(a, ipaddress.IPv4Address) and a in _CGNAT_NET:
+    if isinstance(a, ipaddress.IPv4Address) and a in ipaddress.ip_network("100.64.0.0/10"):
         return False                      # CGNAT / NetBird
     return a.is_global
 
@@ -757,7 +753,7 @@ class DomainReport:
     <state_dir>/domains-bekannt.json (überlebt Neustarts); für den Wochenbericht zusätzlich
     <state_dir>/domains-neu.json: nur Domains, die in den letzten report_days Tagen neu waren (höchstens 500).
     Wird aus Executor-Threads aufgerufen -> Lock. Schreibfehler stoppen keinen Abruf."""
-    _KNOWN_FILE, _SUMMARY_FILE, MAX_KNOWN, MAX_SUMMARY = "domains-bekannt.json", "domains-neu.json", 20000, 500
+    KNOWN, SUMMARY, MAX_KNOWN, MAX_SUMMARY = "domains-bekannt.json", "domains-neu.json", 20000, 500
 
     def __init__(self, state_dir: str, days: int, audit):
         self.dir, self.days, self.audit = state_dir, days, audit
@@ -766,7 +762,7 @@ class DomainReport:
         self.counter = 0
         self.last_write, self.dirty, self.write_failed = 0.0, False, False
         try:
-            with open(os.path.join(state_dir, self._KNOWN_FILE), encoding="utf-8") as f:
+            with open(os.path.join(state_dir, self.KNOWN), encoding="utf-8") as f:
                 d = json.load(f)
             dom = d.get("domains") if isinstance(d, dict) else None
             if isinstance(dom, dict):
@@ -816,8 +812,8 @@ class DomainReport:
                                 "abrufe": e.get("abrufe", 0), "beispiel_host": e.get("host")}
                                for d, e in neu[-self.MAX_SUMMARY:]]}
         try:
-            for name, data in ((self._KNOWN_FILE, {"version": 1, "zaehler": self.counter, "domains": self.known}),
-                               (self._SUMMARY_FILE, summary)):
+            for name, data in ((self.KNOWN, {"version": 1, "zaehler": self.counter, "domains": self.known}),
+                               (self.SUMMARY, summary)):
                 path = os.path.join(self.dir, name)
                 with open(path + ".tmp", "w", encoding="utf-8") as f:
                     json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
@@ -1427,16 +1423,15 @@ class Gateway:
             return {"ok": False, "error": str(e)}
         s = res["raw"].decode("utf-8", errors="replace")
         results = []
-        ms = list(re.finditer(r'<a[^>]+class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', s, re.S))
-        for i, m in enumerate(ms):
+        for m in re.finditer(r'<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>(.*?)</a>(.*?)(?=<a[^>]+class="result__a"|$)',
+                             s, re.S):
             href = html.unescape(m.group(1))
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(href).query)
             target = q.get("uddg", [href])[0]
             if not target.startswith(("http://", "https://")):
                 continue
             title = re.sub(r"<[^>]+>", "", html.unescape(m.group(2))).strip()
-            sn = re.search(r'class="result__snippet"[^>]*>(.*?)</a>',
-                              s[m.end():ms[i + 1].start() if i + 1 < len(ms) else len(s)], re.S)
+            sn = re.search(r'class="result__snippet"[^>]*>(.*?)</a>', m.group(3), re.S)
             snippet = re.sub(r"<[^>]+>", "", html.unescape(sn.group(1))).strip() if sn else ""
             results.append({"title": title[:200], "url": target[:500], "snippet": snippet[:400]})
             if len(results) >= self.cfg["search"]["max_results"]:
