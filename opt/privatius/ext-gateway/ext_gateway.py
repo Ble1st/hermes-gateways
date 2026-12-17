@@ -454,10 +454,10 @@ class TrueNAS:
             raw = socket.create_connection((c["host"], int(c["port"])), timeout=self._timeout())
         except OSError as e:
             raise TNError("unreachable", f"Verbindung: {type(e).__name__}")
-        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE          # Vertrauen über den Fingerprint unten (selbstsigniert, IP)
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)   # NOSONAR - kein Hostname: Ziel ist die TrueNAS-IP;
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2    # Vertrauen stellt der gepinnte SHA-256-Fingerprint her
+        ctx.check_hostname = False                      # (unten, hmac.compare_digest), nicht der Hostname
+        ctx.verify_mode = ssl.CERT_NONE          # Vertrauen über den Fingerprint unten (selbstsigniert, IP)  # NOSONAR
         try:
             self.sock = ctx.wrap_socket(raw)
         except (OSError, ssl.SSLError) as e:
@@ -521,7 +521,9 @@ class TrueNAS:
         if not lines[0].startswith("HTTP/1.1 101"):
             raise TNError("proto", f"kein WebSocket-Upgrade ({lines[0][:40]})")
         hdr = {l.split(":", 1)[0].strip().lower(): l.split(":", 1)[1].strip() for l in lines[1:] if ":" in l}
-        acc = base64.b64encode(hashlib.sha1(k + WS_GUID).digest()).decode()
+        # Sec-WebSocket-Accept: RFC 6455 schreibt SHA-1 für den Handshake vor (kein Sicherheits-Hash);
+        # usedforsecurity=False kennzeichnet das gegenüber Sonar/Bandit, am Protokoll nichts geändert.
+        acc = base64.b64encode(hashlib.sha1(k + WS_GUID, usedforsecurity=False).digest()).decode()  # nosemgrep: insecure-hash-algorithm-sha1
         if hdr.get("sec-websocket-accept") != acc:
             raise TNError("proto", "falsches Sec-WebSocket-Accept")
 
@@ -1012,6 +1014,12 @@ def read_key(name: str) -> str:
     return k
 
 
+def _read_status_json(path: str):
+    # 2026-12-16 (Sonar S7493): sync. open() aus der async-Funktion in einen Thread-Helper verlagert
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
 # --------------------------------------------------------------------------
 # Gateway
 # --------------------------------------------------------------------------
@@ -1107,8 +1115,7 @@ class Gateway:
         op = req.get("op")
         if op == "status":
             try:
-                with open(self.cfg["status_path"], encoding="utf-8") as f:
-                    st = json.load(f)
+                st = await asyncio.to_thread(_read_status_json, self.cfg["status_path"])
             except (OSError, ValueError):
                 return {"ok": False, "error": "noch keine Hintergrund-Abfrage"}
             self.audit("status", peer=uid)
