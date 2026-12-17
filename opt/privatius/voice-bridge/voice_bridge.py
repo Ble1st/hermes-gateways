@@ -1090,7 +1090,9 @@ class Phrases:
         self.dir = CFG.get("phrase_cache_dir") or "/var/lib/voice-bridge/phrases"
 
     def _path(self, key: str, text: str) -> str:
-        h = hashlib.sha1(f'{CFG.get("tts_backend")}|{CFG.get("tts_voice")}|{text}'.encode()).hexdigest()[:16]
+        # 2026-12-16: SHA-256 statt SHA-1 — reiner Cache-Schluessel (Dateiname), funktional austauschbar.
+        # Alte SHA-1-Cachedateien werden ignoriert; die festen Ansagen werden einmalig neu erzeugt.
+        h = hashlib.sha256(f'{CFG.get("tts_backend")}|{CFG.get("tts_voice")}|{text}'.encode()).hexdigest()[:16]
         return os.path.join(self.dir, f"{key}-{h}.pcm")
 
     async def load(self):
