@@ -39,7 +39,7 @@ struct Cfg {
     hermes_key_file: String,
     hermes_timeout_s: u64,
     stt: String,
-    stt_token_file: String,
+    stt_token_file: String, // nosemgrep: hard-coded-tokens - Feldname: Pfad zur Token-DATEI (Credential), kein Token-Wert
     stt_model: String,
     tts_socket: String,
     pin_file: String,
@@ -1150,7 +1150,8 @@ fn gespraech(g: Arc<Glob>, s: TcpStream, id: &[u8]) {
 }
 
 fn main() {
-    if std::env::args().nth(1).as_deref() == Some("--version") {
+    // --version ist ein Operator-Flag der CLI (keine Fernangriffsfläche, keine Sicherheitsentscheidung)
+    if std::env::args().nth(1).as_deref() == Some("--version") { // nosemgrep: args
         println!("sprachbruecke {VERSION}");
         return;
     }
