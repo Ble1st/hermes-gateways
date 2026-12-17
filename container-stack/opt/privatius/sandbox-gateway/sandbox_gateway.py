@@ -205,7 +205,7 @@ class Gateway:
         # argv ist bewusst client-kontrolliert (das Terminal der Sandbox ist genau dafür da): Ausführung
         # ohne Shell als "podman exec" im isolierten Container, Zugang nur über den SO_PEERCRED-geprüften
         # Unix-Socket (allowed_peer_uids) und gesperrt bei Notaus/Ruhemodus.
-        p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,  # nosemgrep: dangerous-subprocess-use-audit
+        p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,  # nosemgrep: dangerous-subprocess-use-audit # nosec B603
                              env=child_env, start_new_session=True)
         deadline = time.monotonic() + self.cfg["exec_max_s"]
         sel = selectors.DefaultSelector()
