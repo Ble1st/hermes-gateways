@@ -202,7 +202,10 @@ class Gateway:
             cmd += ["-e", k]                # Wert nur über die Umgebung, nie in argv
             child_env[k] = v
         cmd += [name, *argv]
-        p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        # argv ist bewusst client-kontrolliert (das Terminal der Sandbox ist genau dafür da): Ausführung
+        # ohne Shell als "podman exec" im isolierten Container, Zugang nur über den SO_PEERCRED-geprüften
+        # Unix-Socket (allowed_peer_uids) und gesperrt bei Notaus/Ruhemodus.
+        p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,  # nosemgrep: dangerous-subprocess-use-audit
                              env=child_env, start_new_session=True)
         deadline = time.monotonic() + self.cfg["exec_max_s"]
         sel = selectors.DefaultSelector()
@@ -329,10 +332,13 @@ def main():
     except FileNotFoundError:
         pass
     srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    old = os.umask(0o111)
+    # Unix-Socket bewusst mit 0o666 (umask 0o111): Der Zugriff entscheidet SO_PEERCRED (uid-Prüfung gegen
+    # allowed_peer_uids im Gateway), nicht der Datei-Modus — alle Teilsysteme (Hermes, dispatch) verbinden
+    # sich mit unterschiedlichen uids, ein engerer Modus würde die Funktion brechen.
+    old = os.umask(0o111)   # NOSONAR - bewusst: Socket soll mit 0o666 entstehen
     srv.bind(path)
     os.umask(old)
-    os.chmod(path, 0o666)       # Zugriff entscheidet SO_PEERCRED, nicht der Modus
+    os.chmod(path, 0o666)   # Zugriff entscheidet SO_PEERCRED, nicht der Modus  # nosec B103  # nosemgrep: insecure-file-permissions  # NOSONAR
     srv.listen(8)
     for v in cfg.get("volumes", []):   # nur feste Einträge aus root-eigener Konfig: "quelle:ziel[:ro]"
         teile = str(v).split(":")
