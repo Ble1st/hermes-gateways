@@ -460,10 +460,10 @@ class TrueNAS:
             raw = socket.create_connection((c["host"], int(c["port"])), timeout=self._timeout())
         except OSError as e:
             raise TNError("unreachable", f"Verbindung: {type(e).__name__}")
-        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE          # Vertrauen über den Fingerprint unten (selbstsigniert, IP)
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)   # NOSONAR - kein Hostname: Ziel ist die TrueNAS-IP;
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2    # Vertrauen stellt der gepinnte SHA-256-Fingerprint her
+        ctx.check_hostname = False                      # (unten, hmac.compare_digest), nicht der Hostname
+        ctx.verify_mode = ssl.CERT_NONE          # Vertrauen über den Fingerprint unten (selbstsigniert, IP)  # NOSONAR
         try:
             self.sock = ctx.wrap_socket(raw)
         except (OSError, ssl.SSLError) as e:
@@ -527,7 +527,8 @@ class TrueNAS:
         if not lines[0].startswith("HTTP/1.1 101"):
             raise TNError("proto", f"kein WebSocket-Upgrade ({lines[0][:40]})")
         hdr = {l.split(":", 1)[0].strip().lower(): l.split(":", 1)[1].strip() for l in lines[1:] if ":" in l}
-        acc = base64.b64encode(hashlib.sha1(k + WS_GUID, usedforsecurity=False).digest()).decode()
+        # Sec-WebSocket-Accept: RFC 6455 schreibt SHA-1 für den Handshake vor (kein Sicherheits-Hash).
+        acc = base64.b64encode(hashlib.sha1(k + WS_GUID, usedforsecurity=False).digest()).decode()  # nosemgrep: insecure-hash-algorithm-sha1
         if hdr.get("sec-websocket-accept") != acc:
             raise TNError("proto", "falsches Sec-WebSocket-Accept")
 
@@ -1673,7 +1674,10 @@ class Fern:
                 "-p", str(int(h["port"])), "-l", h["user"], h["host"], "--", command]
         env = {"PATH": "/usr/bin:/bin", "HOME": "/nonexistent", "LANG": "C.UTF-8"}   # kein weltbeschreibbares HOME
         async with self.locks[name]:
-            proc = await asyncio.create_subprocess_exec(*argv, stdin=asyncio.subprocess.DEVNULL,
+            # 2026-12-16 (Codacy-Audit): argv wird aus festen Befehlen ("status", "reboot", ...) bzw.
+            # gegen Positivlisten geprüften Werten (_dienst, UPDATE_ARTEN) aufgebaut — kein Shell-Aufruf,
+            # der Remote-Befehl läuft hinter "--" in der erzwungenen Forced-Command des SSH-Servers.
+            proc = await asyncio.create_subprocess_exec(*argv, stdin=asyncio.subprocess.DEVNULL,  # nosemgrep: dangerous-asyncio-create-exec-audit, dangerous-asyncio-create-exec-tainted-env-args
                                                         stdout=asyncio.subprocess.PIPE,
                                                         stderr=asyncio.subprocess.PIPE, env=env)
             try:

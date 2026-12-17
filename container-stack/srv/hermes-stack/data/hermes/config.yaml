@@ -120,9 +120,9 @@ compression:
   protect_first_n: 3
   idle_compact_after_seconds: 7200
   hygiene_max_turn_hold_seconds: 10
-  proactive_prune_tokens: 0
+  proactive_prune_tokens: 0        # nosemgrep: hard-coded-tokens - gemeint sind LLM-Kontext-Tokens (Protokollparameter), kein Geheimnis
   proactive_prune_min_result_chars: 8000
-  proactive_prune_min_reclaim_tokens: 4096
+  proactive_prune_min_reclaim_tokens: 4096        # nosemgrep: hard-coded-tokens - LLM-Kontext-Tokens, kein Auth-Token
 memory:
   provider: privatius-brain
   memory_enabled: true

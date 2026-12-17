@@ -40,7 +40,17 @@ def chat_json(token: str, model: str, system: str, user: str, max_tokens: int = 
         content = j["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError):
         raise LLMError("unerwartete Antwort")
-    content = re.sub(r"(?:\A```(?:json)?\s*)|(?:\s*```\Z)", "", (content or "").strip())
+    # 2026-12-16 (Sonar S8786): Markdown-Zäune ohne \s*-Backtracking-Stern entfernen — gleiche
+    # Bedeutung (Fence optional mit json-Sprachkennung, Leerraum dazwischen), läuft linear.
+    c = (content or "").strip()
+    if c.startswith("```"):
+        c = c[3:]
+        if c[:4] == "json":
+            c = c[4:]
+        c = c.lstrip()
+    if c.endswith("```"):
+        c = c[:-3].rstrip()
+    content = c
     try:
         out = json.loads(content)
     except ValueError:

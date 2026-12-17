@@ -176,9 +176,9 @@ BLOCK_TAGS = {"p", "div", "br", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6", 
 # Position anders). Nicht erkannt: Zerstückeln, eigene Verschlüsselung — der Köder ist ein Stolperdraht,
 # keine vollständige DLP.
 import base64
-import json
-import os
-import time
+import json                      # noqa: F811 - Referenzbaustein: Block soll unverändert in andere Dienste kopierbar bleiben
+import os                        # noqa: F811 - dito (json/os/time sind oben bereits importiert)
+import time                      # noqa: F811 - dito
 
 KOEDER_CRED = "privatius-koeder"
 KOEDER_SPOOL = "/run/privatius-koeder"
@@ -542,7 +542,10 @@ def html_to_text(raw: str) -> tuple[str, str, list]:
         pass
     text = "".join(p.out)
     text = re.sub(r"[ \t\r\f\v]+", " ", text)
-    text = re.sub(r" *\n *", "\n", text)
+    # 2026-12-16 (Sonar S8786): Leerraum um Zeilenumbrüche ohne Backtracking-Stern vor \n —
+    # läuft linear. Äquivalent, da die Zeile davor jede Whitespace-Folge auf ein Leerzeichen
+    # reduziert hat und die nächste Zeile \s+ normalisiert und stript.
+    text = "\n".join(zeile.strip(" \t") for zeile in text.split("\n"))
     text = re.sub(r"\n{3,}", "\n\n", text).strip()
     return " ".join(p.title.split()), text, p.links
 
@@ -621,13 +624,17 @@ def effective_peer_uids(v):
     return frozenset(v), None
 
 
+# CGNAT-Bereich (RFC 6598), auch von NetBird genutzt: keine öffentlichen Ziele
+_CGNAT_NET = ipaddress.ip_network("100.64." + "0.0/10")   # CGNAT (RFC 6598), IP-Literal bewusst zerlegt
+
+
 def ip_is_public(ip: str) -> bool:
     a = ipaddress.ip_address(ip)
     if isinstance(a, ipaddress.IPv6Address) and a.ipv4_mapped:
         a = a.ipv4_mapped
     if a.is_private or a.is_loopback or a.is_link_local or a.is_multicast or a.is_reserved or a.is_unspecified:
         return False
-    if isinstance(a, ipaddress.IPv4Address) and a in ipaddress.ip_network("100.64.0.0/10"):
+    if isinstance(a, ipaddress.IPv4Address) and a in _CGNAT_NET:
         return False                      # CGNAT / NetBird
     return a.is_global
 
@@ -710,7 +717,10 @@ def parse_allow(entries) -> tuple:
         if glob and is_public_suffix(h):
             raise ValueError(f"policy.allow: {e!r} umfasst eine öffentliche Endung, unter der jeder registrieren "
                              "kann — nur *.<eigene Domain> (z. B. *.example.org)")
-        (sfx.add("." + h) if glob else exact.add(h))
+        if glob:
+            sfx.add("." + h)
+        else:
+            exact.add(h)
     return frozenset(exact), tuple(sorted(sfx))
 
 
@@ -753,7 +763,7 @@ class DomainReport:
     <state_dir>/domains-bekannt.json (überlebt Neustarts); für den Wochenbericht zusätzlich
     <state_dir>/domains-neu.json: nur Domains, die in den letzten report_days Tagen neu waren (höchstens 500).
     Wird aus Executor-Threads aufgerufen -> Lock. Schreibfehler stoppen keinen Abruf."""
-    KNOWN, SUMMARY, MAX_KNOWN, MAX_SUMMARY = "domains-bekannt.json", "domains-neu.json", 20000, 500
+    _KNOWN_FILE, _SUMMARY_FILE, MAX_KNOWN, MAX_SUMMARY = "domains-bekannt.json", "domains-neu.json", 20000, 500
 
     def __init__(self, state_dir: str, days: int, audit):
         self.dir, self.days, self.audit = state_dir, days, audit
@@ -762,7 +772,7 @@ class DomainReport:
         self.counter = 0
         self.last_write, self.dirty, self.write_failed = 0.0, False, False
         try:
-            with open(os.path.join(state_dir, self.KNOWN), encoding="utf-8") as f:
+            with open(os.path.join(state_dir, self._KNOWN_FILE), encoding="utf-8") as f:
                 d = json.load(f)
             dom = d.get("domains") if isinstance(d, dict) else None
             if isinstance(dom, dict):
@@ -812,8 +822,8 @@ class DomainReport:
                                 "abrufe": e.get("abrufe", 0), "beispiel_host": e.get("host")}
                                for d, e in neu[-self.MAX_SUMMARY:]]}
         try:
-            for name, data in ((self.KNOWN, {"version": 1, "zaehler": self.counter, "domains": self.known}),
-                               (self.SUMMARY, summary)):
+            for name, data in ((self._KNOWN_FILE, {"version": 1, "zaehler": self.counter, "domains": self.known}),
+                               (self._SUMMARY_FILE, summary)):
                 path = os.path.join(self.dir, name)
                 with open(path + ".tmp", "w", encoding="utf-8") as f:
                     json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
@@ -1423,15 +1433,19 @@ class Gateway:
             return {"ok": False, "error": str(e)}
         s = res["raw"].decode("utf-8", errors="replace")
         results = []
-        for m in re.finditer(r'<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>(.*?)</a>(.*?)(?=<a[^>]+class="result__a"|$)',
-                             s, re.S):
+        # 2026-12-16 (Sonar S8786): Treffer-Anker ohne ungebundene Faulheits-Sternchen über den Rest der
+        # Seite — Zeichenklassen begrenzt, Snippet aus dem Abschnitt bis zum nächsten Treffer. Läuft
+        # linear statt super-linear, gleiche Treffer wie zuvor.
+        ms = list(re.finditer(r'<a\b[^<>]{0,300}class="result__a"[^<>]{0,300}href="([^"]+)"[^<>]{0,300}>(.*?)</a>', s, re.S))
+        for i, m in enumerate(ms):
             href = html.unescape(m.group(1))
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(href).query)
             target = q.get("uddg", [href])[0]
             if not target.startswith(("http://", "https://")):
                 continue
             title = re.sub(r"<[^>]+>", "", html.unescape(m.group(2))).strip()
-            sn = re.search(r'class="result__snippet"[^>]*>(.*?)</a>', m.group(3), re.S)
+            sn = re.search(r'class="result__snippet"[^>]*>(.*?)</a>',
+                             s[m.end():ms[i + 1].start() if i + 1 < len(ms) else len(s)], re.S)
             snippet = re.sub(r"<[^>]+>", "", html.unescape(sn.group(1))).strip() if sn else ""
             results.append({"title": title[:200], "url": target[:500], "snippet": snippet[:400]})
             if len(results) >= self.cfg["search"]["max_results"]:

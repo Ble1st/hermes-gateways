@@ -592,7 +592,9 @@ def _clean(v, n: int = SHORT) -> str:
         v = json.dumps(v, ensure_ascii=False, sort_keys=True, default=str)
     t = re.sub(r"\r\n?|[\u2028\u2029\x85\x0b\x0c]", "\n", str(v))
     t = "".join(ch if ch == "\n" or not unicodedata.category(ch).startswith("C") else " " for ch in t)
-    t = re.sub(r"[ \t]*\n[ \t]*", " ⏎ ", t)
+    # 2026-12-16 (Sonar S8786): Leerraum um Zeilenumbrüche ohne Backtracking-Stern vor \n —
+    # läuft linear und ist äquivalent (die nächste Zeile normalisiert \s+ sowieso).
+    t = " ⏎ ".join(zeile.strip(" \t") for zeile in t.split("\n"))
     t = re.sub(r"\s+", " ", t).strip()
     if len(t) > n:
         t = t[:n] + f" … [gekürzt, insgesamt {len(t)} Zeichen]"

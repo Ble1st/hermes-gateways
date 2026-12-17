@@ -30,8 +30,11 @@ HH = H
 # 2026-11-24 (Sicherheitsreview): image_cache und document_cache entfernt — dort liegen EINGEHENDE
 # Fotos/Dokumente des Besitzers (Briefe, Rechnungen); die soll Hermes nicht weiterschicken können.
 # 2026-11-25 (fix-b8): generated_images = Bilder von privatius-bild (ausgehend, nur Hermes schreibt dort).
+# 2026-12-16 (Sonar S5443): /tmp und /var/tmp bewusst freigegeben — Hermes legt seine Tempdateien
+# dort ab; der Zugriff läuft über die ALLOWED/DENY-Prüfung unten (Pfadschutz), gelesen wird nur
+# eingebettet, nie als Pfad an signal-cli weitergereicht.
 ALLOWED = [os.path.join(HH, d) for d in ("cache", "audio_cache", "skills", "generated_images", "attachments")] + \
-          ["/tmp", "/var/tmp",
+          ["/tmp", "/var/tmp",  # NOSONAR # nosec B108
            # 2026-12-14: gemeinsamer Arbeitsordner — nur der Ausgangs-Unterordner (bewusst abgelegte Dateien)
            "/arbeit/ausgang"]
 # 2026-11-25 (fix-b8): "cache" ist freigegeben, aber neuere Hermes-Fassungen legen EINGEHENDE Fotos und

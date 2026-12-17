@@ -571,7 +571,8 @@ fn verbindung(g: Arc<Glob>, s: UnixStream) {
 }
 
 fn main() {
-    if std::env::args().nth(1).as_deref() == Some("--version") {
+    // --version ist ein Operator-Flag der CLI (keine Fernangriffsfläche, keine Sicherheitsentscheidung)
+    if std::env::args().nth(1).as_deref() == Some("--version") { // nosemgrep: args
         println!("telefon {VERSION}");
         return;
     }

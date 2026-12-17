@@ -111,8 +111,10 @@ class PiperTTS(TTSProvider):
     def default_model(self) -> Optional[str]:
         return "de_DE-thorsten-high"
 
+    # Parametername "format" ist durch das Framework-Interface (TTSProvider.synthesize,
+    # keyword-only) vorgegeben; ein Umbenennen würde Aufrufer mit format=... brechen.
     def synthesize(self, text: str, output_path: str, *, voice: Optional[str] = None, model: Optional[str] = None,
-                   speed: Optional[float] = None, format: str = "mp3", **extra: Any) -> str:
+                   speed: Optional[float] = None, format: str = "mp3", **extra: Any) -> str:  # pylint: disable=W0622
         s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         s.settimeout(300)
         try:

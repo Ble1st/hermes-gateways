@@ -183,9 +183,9 @@ BLOCK_TAGS = {"p", "div", "br", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6", 
 # Position anders). Nicht erkannt: Zerstückeln, eigene Verschlüsselung — der Köder ist ein Stolperdraht,
 # keine vollständige DLP.
 import base64
-import json
-import os
-import time
+import json                      # noqa: F811 - Referenzbaustein: Block soll unverändert in andere Dienste kopierbar bleiben
+import os                        # noqa: F811 - dito (json/os/time sind oben bereits importiert)
+import time                      # noqa: F811 - dito
 
 KOEDER_CRED = "privatius-koeder"
 KOEDER_SPOOL = "/run/privatius-koeder"
@@ -549,7 +549,10 @@ def html_to_text(raw: str) -> tuple[str, str, list]:
         pass
     text = "".join(p.out)
     text = re.sub(r"[ \t\r\f\v]+", " ", text)
-    text = re.sub(r"[ \t]*\n[ \t]*", "\n", text)
+    # 2026-12-16 (Sonar S8786): Leerraum um Zeilenumbrüche ohne Backtracking-Stern vor \n —
+    # läuft linear. Äquivalent, da die Zeile davor jede Whitespace-Folge auf ein Leerzeichen
+    # reduziert hat und die nächste Zeile \s+ normalisiert und stript.
+    text = "\n".join(zeile.strip(" \t") for zeile in text.split("\n"))
     text = re.sub(r"\n{3,}", "\n\n", text).strip()
     return " ".join(p.title.split()), text, p.links
 
@@ -721,7 +724,10 @@ def parse_allow(entries) -> tuple:
         if glob and is_public_suffix(h):
             raise ValueError(f"policy.allow: {e!r} umfasst eine öffentliche Endung, unter der jeder registrieren "
                              "kann — nur *.<eigene Domain> (z. B. *.example.org)")
-        (sfx.add("." + h) if glob else exact.add(h))
+        if glob:
+            sfx.add("." + h)
+        else:
+            exact.add(h)
     return frozenset(exact), tuple(sorted(sfx))
 
 

@@ -21,7 +21,10 @@ import re
 import urllib.error
 import urllib.request
 import uuid
-import xml.etree.ElementTree as ET
+# Antworten kommen ausschließlich vom lokalen Radicale im selben Pod (127.0.0.1, eigene
+# Instanz mit User-Rechten); dieses Plugin ist bewusst nur-stdlib, defusedxml ist im
+# read-only gemounteten Hermes-Container nicht nachinstallierbar.
+import xml.etree.ElementTree as ET  # nosemgrep: use-defused-xml # nosec B405
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 

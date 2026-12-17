@@ -1,6 +1,10 @@
 # privatius-sandbox 2 (2026-12-14): Image für Hermes' Terminal-Sandbox (dispatch). Läuft ohne Netz.
 # Alles, was Hermes zum Programmieren braucht, muss hier drin sein (kein Nachinstallieren aus dem Netz).
 # Python-Pakete darüber hinaus nur per Freigabe (/pipok) aus /opt/wheelhouse (read-only eingebunden).
+# Bewusst OHNE USER-Anweisung (root): Hermes arbeitet in dieser Sandbox als root — pip aus dem
+# Wheelhouse, Doku (mandb), Git-Konfiguration und /arbeit-Ownership (aus Sicht der Sandbox root)
+# setzen das voraus; eingesperrt wird durch die Pod-Isolation und das fehlende Netz
+# (PIP_NO_INDEX, GOPROXY=off, CARGO_NET_OFFLINE), nicht durch einen unprivilegierten User.
 FROM docker.io/library/python:3.13-slim-trixie
 # slim schließt man-Pages/Doku aus -> Ausschlüsse entfernen, damit Offline-Doku (man, python3-doc) da ist
 RUN rm -f /etc/dpkg/dpkg.cfg.d/docker* /etc/dpkg/dpkg.cfg.d/excludes \
